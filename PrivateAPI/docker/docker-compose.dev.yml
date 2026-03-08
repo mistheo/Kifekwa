@@ -1,0 +1,133 @@
+# ============================================================================
+# kifekwa - DOCKER COMPOSE (DEVELOPMENT)
+# ============================================================================
+
+services:
+  # ==========================================================================
+  # FastAPI Application (Development Mode)
+  # ==========================================================================
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+    container_name: kifekwa-api-dev
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      - ENVIRONMENT=development
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=${MONGODB_DB_NAME:-fastforge_dev}
+      - REDIS_URL=redis://redis:6379/0
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-key-change-in-production}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-RS256}
+      - JWT_PRIVATE_KEY_PATH=${JWT_PRIVATE_KEY_PATH}
+      - JWT_PUBLIC_KEY_PATH=${JWT_PUBLIC_KEY_PATH}
+      - ENABLE_HOT_RELOAD=${ENABLE_HOT_RELOAD:-true}
+      - LOG_LEVEL=${LOG_LEVEL:-DEBUG}
+      - DEBUG=${DEBUG:-true}
+      - PYTHONDONTWRITEBYTECODE=1
+    env_file:
+      - ../.env
+    depends_on:
+      - mongodb
+      - redis
+    volumes:
+      # Mount du code source pour hot reload
+      - ../app:/app/app:rw
+      - ../config:/app/config:rw
+      - ../tests:/app/tests:rw
+      - ../uploads:/app/uploads:rw
+      - ../logs:/app/logs:rw
+      - ../keys:/app/keys:ro
+    networks:
+      - kifekwa-network
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --reload-dir /app/app
+      --log-level debug
+
+  # ==========================================================================
+  # MongoDB (Development)
+  # ==========================================================================
+  mongodb:
+    image: mongo:7.0
+    container_name: kifekwa-mongodb-dev
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=fastforge_dev
+    volumes:
+      - mongodb-dev-data:/data/db
+    networks:
+      - kifekwa-network
+    command: ["--noauth"] # Pas d'auth en dev pour simplicité
+
+  # ==========================================================================
+  # Redis (Development)
+  # ==========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: kifekwa-redis-dev
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-dev-data:/data
+    networks:
+      - kifekwa-network
+    command: redis-server --appendonly yes # Pas de password en dev
+
+  # ==========================================================================
+  # MongoDB Express (GUI pour MongoDB)
+  # ==========================================================================
+  mongo-express:
+    image: mongo-express:latest
+    container_name: kifekwa-mongo-express
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - ME_CONFIG_MONGODB_URL=mongodb://mongodb:27017
+      - ME_CONFIG_BASICAUTH_USERNAME=admin
+      - ME_CONFIG_BASICAUTH_PASSWORD=admin
+    depends_on:
+      - mongodb
+    networks:
+      - kifekwa-network
+
+  # ==========================================================================
+  # Redis Commander (GUI pour Redis)
+  # ==========================================================================
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: kifekwa-redis-commander
+    restart: unless-stopped
+    ports:
+      - "8082:8081"
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    depends_on:
+      - redis
+    networks:
+      - kifekwa-network
+
+# ==========================================================================
+# Volumes
+# ==========================================================================
+volumes:
+  mongodb-dev-data:
+    driver: local
+  redis-dev-data:
+    driver: local
+
+# ==========================================================================
+# Networks
+# ==========================================================================
+networks:
+  kifekwa-network:
+    driver: bridge

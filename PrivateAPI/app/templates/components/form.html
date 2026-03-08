@@ -1,0 +1,164 @@
+{#
+Generic Form Component
+
+Usage:
+{% include 'components/form.html' with context %}
+
+Required context variables:
+- fields: List of field definitions
+  [
+    {
+      'name': 'field_name',
+      'label': 'Field Label',
+      'type': 'text|email|password|number|textarea|select|checkbox|date',
+      'required': True|False,
+      'placeholder': 'Placeholder text',
+      'value': 'default value',
+      'options': [{'value': 'opt1', 'label': 'Option 1'}],  # for select
+      'help': 'Help text'
+    }
+  ]
+
+Optional context variables:
+- form_action: Form action URL (default: '')
+- form_method: Form method (default: 'POST')
+- form_id: HTML ID for the form (default: 'generic-form')
+- submit_label: Submit button label (default: 'Enregistrer')
+- cancel_url: URL for cancel button (if provided)
+- errors: Dict of field errors {'field_name': 'error message'}
+#}
+
+{% set form_action = form_action|default('') %}
+{% set form_method = form_method|default('POST') %}
+{% set form_id = form_id|default('generic-form') %}
+{% set submit_label = submit_label|default('Enregistrer') %}
+{% set errors = errors|default({}) %}
+
+<form
+    id="{{ form_id }}"
+    action="{{ form_action }}"
+    method="{{ form_method }}"
+    class="space-y-6"
+    x-data="{ processing: false }"
+    @submit="processing = true"
+>
+    {% for field in fields %}
+    <div class="space-y-1">
+        <label for="{{ field.name }}" class="block text-sm font-medium text-gray-700">
+            {{ field.label }}
+            {% if field.required %}
+            <span class="text-red-500">*</span>
+            {% endif %}
+        </label>
+
+        {% if field.type == 'text' or field.type == 'email' or field.type == 'password' or field.type == 'number' or field.type == 'date' %}
+            <input
+                type="{{ field.type }}"
+                id="{{ field.name }}"
+                name="{{ field.name }}"
+                value="{{ field.value|default('') }}"
+                {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}
+                {% if field.required %}required{% endif %}
+                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm {% if errors.get(field.name) %}border-red-300{% endif %}"
+            >
+
+        {% elif field.type == 'textarea' %}
+            <textarea
+                id="{{ field.name }}"
+                name="{{ field.name }}"
+                rows="{{ field.rows|default(4) }}"
+                {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}
+                {% if field.required %}required{% endif %}
+                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm {% if errors.get(field.name) %}border-red-300{% endif %}"
+            >{{ field.value|default('') }}</textarea>
+
+        {% elif field.type == 'select' %}
+            <select
+                id="{{ field.name }}"
+                name="{{ field.name }}"
+                {% if field.required %}required{% endif %}
+                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm {% if errors.get(field.name) %}border-red-300{% endif %}"
+            >
+                {% if not field.required %}
+                <option value="">-- Sélectionnez --</option>
+                {% endif %}
+                {% for option in field.options %}
+                <option value="{{ option.value }}" {% if field.value == option.value %}selected{% endif %}>
+                    {{ option.label }}
+                </option>
+                {% endfor %}
+            </select>
+
+        {% elif field.type == 'checkbox' %}
+            <div class="flex items-center">
+                <input
+                    type="checkbox"
+                    id="{{ field.name }}"
+                    name="{{ field.name }}"
+                    value="1"
+                    {% if field.value %}checked{% endif %}
+                    class="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+                <label for="{{ field.name }}" class="ml-2 block text-sm text-gray-900">
+                    {{ field.checkbox_label|default(field.label) }}
+                </label>
+            </div>
+
+        {% elif field.type == 'radio' %}
+            <div class="space-y-2">
+                {% for option in field.options %}
+                <div class="flex items-center">
+                    <input
+                        type="radio"
+                        id="{{ field.name }}_{{ option.value }}"
+                        name="{{ field.name }}"
+                        value="{{ option.value }}"
+                        {% if field.value == option.value %}checked{% endif %}
+                        {% if field.required %}required{% endif %}
+                        class="border-gray-300 text-blue-600 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    >
+                    <label for="{{ field.name }}_{{ option.value }}" class="ml-2 block text-sm text-gray-900">
+                        {{ option.label }}
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+
+        {% endif %}
+
+        {% if field.help %}
+        <p class="mt-1 text-sm text-gray-500">{{ field.help }}</p>
+        {% endif %}
+
+        {% if errors.get(field.name) %}
+        <p class="mt-1 text-sm text-red-600">{{ errors[field.name] }}</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
+        {% if cancel_url %}
+        <a
+            href="{{ cancel_url }}"
+            class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+        >
+            Annuler
+        </a>
+        {% endif %}
+
+        <button
+            type="submit"
+            :disabled="processing"
+            class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+            <span x-show="!processing">{{ submit_label }}</span>
+            <span x-show="processing" class="flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Enregistrement...
+            </span>
+        </button>
+    </div>
+</form>

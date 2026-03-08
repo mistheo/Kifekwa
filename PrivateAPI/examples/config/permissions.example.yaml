@@ -1,0 +1,264 @@
+# kifekwa Permission Checker Configuration Examples
+# This file demonstrates complex permission configurations with the @permission_checker decorator
+#
+# Usage:
+# 1. Define permission checkers in Python using @permission_checker decorator
+# 2. Reference them in model configuration via auth.custom_permission
+# 3. Use AuthLevel.CUSTOM to enable custom permission checking
+
+# ============================================================================
+# EXAMPLE 1: Team-Based Project Management
+# ============================================================================
+models:
+  Project:
+    table_name: "projects"
+    description: "Team projects with member-based access control"
+
+    # Custom permission usage
+    auth:
+      get_all: "users"          # List all projects (filtered by permissions)
+      get_one: "custom"         # View project (requires team_member permission)
+      create: "users"           # Any user can create a project
+      update: "custom"          # Edit project (requires team_member permission)
+      delete: "owner"           # Only owner can delete
+
+    # Custom permission names (must match @permission_checker names)
+    custom_permissions:
+      get_one: "team_member"    # Permission checker for viewing
+      update: "team_member"     # Permission checker for editing
+
+    field_visibility:
+      public:
+        - name
+        - description
+        - status
+      users:
+        - team_member_ids
+        - created_at
+        - updated_at
+      owner:
+        - budget
+        - internal_notes
+      admin:
+        - priority
+        - department
+
+    rate_limit:
+      get_all: "100/hour"
+      create: "20/hour"
+      update: "50/hour"
+
+    soft_delete: true
+    admin_ui: true
+    searchable: true
+
+# ============================================================================
+# EXAMPLE 2: Task Management with Manager Hierarchy
+# ============================================================================
+  Task:
+    table_name: "tasks"
+    description: "Tasks with manager and owner hierarchy"
+
+    auth:
+      get_all: "users"
+      get_one: "custom"         # View task (requires manager_or_owner)
+      create: "users"
+      update: "custom"          # Edit task (requires manager_or_owner)
+      delete: "custom"          # Delete task (requires manager_or_owner)
+
+    custom_permissions:
+      get_one: "manager_or_owner"
+      update: "manager_or_owner"
+      delete: "manager_or_owner"
+
+    field_visibility:
+      users:
+        - title
+        - status
+        - due_date
+        - assignee
+      owner:
+        - description
+        - priority
+        - estimated_hours
+      admin:
+        - manager_ids
+        - team_id
+        - actual_hours
+        - budget_impact
+
+    rate_limit:
+      get_all: "200/hour"
+      create: "50/hour"
+      update: "100/hour"
+
+    soft_delete: true
+    admin_ui: true
+    searchable: true
+
+# ============================================================================
+# EXAMPLE 3: Document with Complex Permissions
+# ============================================================================
+  Document:
+    table_name: "documents"
+    description: "Corporate documents with team and time-based access"
+
+    auth:
+      get_all: "users"
+      get_one: "custom"         # View (requires active_member)
+      create: "users"
+      update: "custom"          # Edit (requires can_edit_document)
+      delete: "owner"
+
+    custom_permissions:
+      get_one: "active_member"
+      update: "can_edit_document"
+
+    field_visibility:
+      users:
+        - title
+        - document_type
+        - version
+        - status
+      owner:
+        - content
+        - collaborator_ids
+        - editor_ids
+      admin:
+        - is_locked
+        - access_start
+        - access_end
+        - classification
+
+    rate_limit:
+      get_all: "300/hour"
+      create: "30/hour"
+      update: "60/hour"
+
+    soft_delete: true
+    admin_ui: true
+    searchable: true
+
+# ============================================================================
+# EXAMPLE 4: Department Resource with Hierarchical Permissions
+# ============================================================================
+  DepartmentResource:
+    table_name: "department_resources"
+    description: "Resources with department-based hierarchical access"
+
+    auth:
+      get_all: "users"
+      get_one: "custom"         # View (requires project_admin)
+      create: "custom"          # Create (requires project_admin)
+      update: "custom"          # Edit (requires project_admin)
+      delete: "admin"           # Only site admins can delete
+
+    custom_permissions:
+      get_one: "project_admin"
+      create: "project_admin"
+      update: "project_admin"
+
+    field_visibility:
+      users:
+        - name
+        - department_id
+        - resource_type
+      owner:
+        - description
+        - cost
+        - admin_ids
+      admin:
+        - budget_allocated
+        - actual_spend
+        - approval_history
+
+    rate_limit:
+      get_all: "150/hour"
+      create: "25/hour"
+      update: "40/hour"
+
+    soft_delete: true
+    admin_ui: true
+    searchable: true
+
+# ============================================================================
+# EXAMPLE 5: Article with Publishing Workflow
+# ============================================================================
+  Article:
+    table_name: "articles"
+    description: "Blog articles with publishing permissions"
+
+    auth:
+      get_all: "public"
+      get_one: "custom"         # View (requires published_or_owner)
+      create: "users"
+      update: "custom"          # Edit (requires can_edit_document)
+      delete: "owner"
+
+    custom_permissions:
+      get_one: "published_or_owner"
+      update: "can_edit_document"
+
+    field_visibility:
+      public:
+        - title
+        - slug
+        - content
+        - published_at
+        - author
+      users:
+        - status
+        - tags
+      owner:
+        - is_locked
+        - collaborator_ids
+        - scheduled_at
+      admin:
+        - featured
+        - priority
+        - internal_notes
+
+    rate_limit:
+      get_all: "500/hour"
+      create: "20/hour"
+      update: "30/hour"
+
+    soft_delete: true
+    admin_ui: true
+    searchable: true
+
+# ============================================================================
+# PERMISSION CHECKER DOCUMENTATION
+# ============================================================================
+# The following permission checkers must be defined in Python code:
+#
+# 1. team_member
+#    - Grants access to project team members
+#    - Also grants access to admins and project owner
+#
+# 2. manager_or_owner
+#    - Grants access to task managers
+#    - Also grants access to admins and task owner
+#    - Supports hierarchical team management
+#
+# 3. active_member
+#    - Grants access to active members with valid access period
+#    - Checks time-based access constraints
+#    - Verifies resource is active
+#
+# 4. can_edit_document
+#    - Grants edit permission based on document state
+#    - Prevents editing locked or archived documents
+#    - Supports collaborator access for drafts
+#
+# 5. project_admin
+#    - Grants admin privileges for projects
+#    - Supports department head access
+#    - Hierarchical permission checking
+#
+# 6. published_or_owner
+#    - Grants public access to published articles
+#    - Grants owner access to unpublished articles
+#    - Used for article visibility control
+#
+# See: app/permissions/ for implementation examples

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ model_name }} - Détails{% endblock %}
+
+{% block page_title %}{{ model_name }} - Détails{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="mb-6">
+        <ol class="flex items-center space-x-2 text-sm text-gray-500">
+            <li>
+                <a href="/admin" class="hover:text-gray-700">Admin</a>
+            </li>
+            <li>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </li>
+            <li>
+                <a href="/admin/{{ model_name|lower }}" class="hover:text-gray-700">{{ model_name }}</a>
+            </li>
+            <li>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </li>
+            <li class="text-gray-900 font-medium">
+                Détails
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Detail view using the component -->
+    {% set title = model_name + ' #' + item.public_id|string if item.public_id else model_name %}
+    {% include 'components/detail.html' %}
+</div>
+{% endblock %}

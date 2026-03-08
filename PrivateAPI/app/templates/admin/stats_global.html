@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques Globales - kifekwa Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen" x-data="{ filterOpen: {{ 'true' if filter_type and filter_type != 'all' else 'false' }}, filterType: '{{ filter_type or 'all' }}' }">
+        <!-- Header -->
+        <header class="bg-white shadow">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Statistiques Globales</h1>
+                        <p class="text-sm text-gray-500 mt-1">Vue d'ensemble des données système
+                            {% if period_label %}
+                            <span class="ml-2 px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">{{ period_label }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <a href="/admin/dashboard" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Retour au tableau de bord
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Period Filter -->
+            <div class="mb-6 bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-gray-900">Filtrer par période</h2>
+                    <button
+                        @click="filterOpen = !filterOpen"
+                        class="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                    >
+                        <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                        </svg>
+                        <span x-text="filterOpen ? 'Masquer' : 'Afficher'"></span>
+                    </button>
+                </div>
+
+                <div x-show="filterOpen" x-collapse class="space-y-4">
+                    <form method="GET" action="/admin/stats" class="space-y-4">
+                        <!-- Filter Type Selection -->
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                            <button
+                                type="submit"
+                                name="filter_type"
+                                value="all"
+                                :class="filterType === 'all' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium transition-colors"
+                            >
+                                Tout
+                            </button>
+                            <button
+                                type="button"
+                                @click="filterType = 'custom'"
+                                :class="filterType === 'custom' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium transition-colors"
+                            >
+                                Plage personnalisée
+                            </button>
+                            <button
+                                type="button"
+                                @click="filterType = 'month'"
+                                :class="filterType === 'month' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium transition-colors"
+                            >
+                                Par mois
+                            </button>
+                            <button
+                                type="button"
+                                @click="filterType = 'quarter'"
+                                :class="filterType === 'quarter' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium transition-colors"
+                            >
+                                Par trimestre
+                            </button>
+                            <button
+                                type="button"
+                                @click="filterType = 'year'"
+                                :class="filterType === 'year' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium transition-colors"
+                            >
+                                Par année
+                            </button>
+                        </div>
+
+                        <input type="hidden" name="filter_type" x-model="filterType">
+
+                        <!-- Custom Date Range -->
+                        <div x-show="filterType === 'custom'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date de début</label>
+                                <input
+                                    type="date"
+                                    name="start_date"
+                                    value="{{ start_date or '' }}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date de fin</label>
+                                <input
+                                    type="date"
+                                    name="end_date"
+                                    value="{{ end_date or '' }}"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Month Selection -->
+                        <div x-show="filterType === 'month'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Mois</label>
+                                <select
+                                    name="month"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    {% for m in range(1, 13) %}
+                                    <option value="{{ m }}" {% if month|int == m %}selected{% endif %}>
+                                        {{ ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'][m-1] }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Année</label>
+                                <select
+                                    name="year"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    {% for y in available_years %}
+                                    <option value="{{ y }}" {% if year|int == y %}selected{% endif %}>{{ y }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Quarter Selection -->
+                        <div x-show="filterType === 'quarter'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Trimestre</label>
+                                <select
+                                    name="quarter"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    <option value="1" {% if quarter|int == 1 %}selected{% endif %}>Q1 (Jan-Mar)</option>
+                                    <option value="2" {% if quarter|int == 2 %}selected{% endif %}>Q2 (Avr-Juin)</option>
+                                    <option value="3" {% if quarter|int == 3 %}selected{% endif %}>Q3 (Juil-Sep)</option>
+                                    <option value="4" {% if quarter|int == 4 %}selected{% endif %}>Q4 (Oct-Déc)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Année</label>
+                                <select
+                                    name="year"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    {% for y in available_years %}
+                                    <option value="{{ y }}" {% if year|int == y %}selected{% endif %}>{{ y }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Year Selection -->
+                        <div x-show="filterType === 'year'">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Année</label>
+                            <select
+                                name="year"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                                {% for y in available_years %}
+                                <option value="{{ y }}" {% if year|int == y %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="flex justify-end space-x-3" x-show="filterType !== 'all'">
+                            <a
+                                href="/admin/stats"
+                                class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                            >
+                                Réinitialiser
+                            </a>
+                            <button
+                                type="submit"
+                                class="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
+                            >
+                                Appliquer le filtre
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Overview Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Total Models -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 bg-blue-100 rounded-md p-3">
+                            <svg class="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-500">Modèles</p>
+                            <p class="text-2xl font-semibold text-gray-900">{{ stats.total_models }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Documents -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 bg-green-100 rounded-md p-3">
+                            <svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-500">Total Documents</p>
+                            <p class="text-2xl font-semibold text-gray-900">{{ stats.total_documents }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Documents -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 bg-emerald-100 rounded-md p-3">
+                            <svg class="h-6 w-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-500">Documents Actifs</p>
+                            <p class="text-2xl font-semibold text-gray-900">{{ stats.total_active }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deleted Documents -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 bg-red-100 rounded-md p-3">
+                            <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-500">Documents Supprimés</p>
+                            <p class="text-2xl font-semibold text-gray-900">{{ stats.total_deleted }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Time-based Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Created Today -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Créés Aujourd'hui</p>
+                            <p class="text-3xl font-bold text-blue-600 mt-2">{{ stats.created_today }}</p>
+                        </div>
+                        <div class="bg-blue-50 rounded-full p-3">
+                            <svg class="h-8 w-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Created This Week -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Créés Cette Semaine</p>
+                            <p class="text-3xl font-bold text-green-600 mt-2">{{ stats.created_this_week }}</p>
+                        </div>
+                        <div class="bg-green-50 rounded-full p-3">
+                            <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Created This Month -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">Créés Ce Mois</p>
+                            <p class="text-3xl font-bold text-purple-600 mt-2">{{ stats.created_this_month }}</p>
+                        </div>
+                        <div class="bg-purple-50 rounded-full p-3">
+                            <svg class="h-8 w-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Models Breakdown -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Répartition par Modèle</h2>
+                    <p class="text-sm text-gray-500 mt-1">Nombre de documents par modèle</p>
+                </div>
+                <div class="px-6 py-4">
+                    {% if stats.models_breakdown %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {% for model_name, count in stats.models_breakdown.items() %}
+                        <a href="/admin/stats/{{ model_name }}" class="block p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:shadow-md transition-all">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">{{ model_name }}</p>
+                                    <p class="text-2xl font-bold text-blue-600 mt-1">{{ count }}</p>
+                                </div>
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-8">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                        </svg>
+                        <p class="mt-2 text-sm text-gray-500">Aucun modèle enregistré</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

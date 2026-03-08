@@ -1,0 +1,211 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Upload File - Admin{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-900 mb-6">Upload File</h1>
+
+        <!-- Upload Form -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <!-- File Input -->
+                <div class="mb-6">
+                    <label for="file" class="block text-sm font-medium text-gray-700 mb-2">
+                        Select File
+                    </label>
+                    <input
+                        type="file"
+                        id="file"
+                        name="file"
+                        required
+                        class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent p-2"
+                        accept=".jpg,.jpeg,.png,.gif,.webp,.pdf"
+                    >
+                    <p class="mt-1 text-sm text-gray-500">
+                        Allowed: JPG, PNG, GIF, WEBP, PDF (Max: 5MB)
+                    </p>
+                </div>
+
+                <!-- File Preview -->
+                <div id="preview" class="mb-6 hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Preview
+                    </label>
+                    <div class="border border-gray-300 rounded-lg p-4 bg-gray-50">
+                        <img id="previewImage" src="" alt="Preview" class="max-w-full h-auto max-h-64 mx-auto">
+                    </div>
+                </div>
+
+                <!-- Public Access Checkbox -->
+                <div class="mb-6">
+                    <div class="flex items-center">
+                        <input
+                            type="checkbox"
+                            id="is_public"
+                            name="is_public"
+                            value="true"
+                            class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                        >
+                        <label for="is_public" class="ml-2 block text-sm text-gray-900">
+                            Make file publicly accessible (no authentication required)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div id="progressContainer" class="mb-6 hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Upload Progress
+                    </label>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="progressBar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p id="progressText" class="mt-1 text-sm text-gray-600 text-center">0%</p>
+                </div>
+
+                <!-- Error Message -->
+                <div id="errorMessage" class="mb-6 hidden">
+                    <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
+                        <p id="errorText" class="text-sm"></p>
+                    </div>
+                </div>
+
+                <!-- Success Message -->
+                <div id="successMessage" class="mb-6 hidden">
+                    <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg">
+                        <p class="text-sm font-medium">File uploaded successfully!</p>
+                        <p id="successText" class="text-sm mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex gap-4">
+                    <button
+                        type="submit"
+                        id="submitBtn"
+                        class="flex-1 bg-indigo-600 text-white px-6 py-2.5 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Upload File
+                    </button>
+                    <a
+                        href="{{ url_for('list_files') }}"
+                        class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors text-center"
+                    >
+                        View Files
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // File preview
+    document.getElementById('file').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewImage').src = e.target.result;
+                document.getElementById('preview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        } else {
+            document.getElementById('preview').classList.add('hidden');
+        }
+    });
+
+    // Form submission
+    document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const fileInput = document.getElementById('file');
+        const isPublicCheckbox = document.getElementById('is_public');
+        const submitBtn = document.getElementById('submitBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const successMessage = document.getElementById('successMessage');
+        const successText = document.getElementById('successText');
+
+        // Reset UI
+        errorMessage.classList.add('hidden');
+        successMessage.classList.add('hidden');
+        progressContainer.classList.remove('hidden');
+        submitBtn.disabled = true;
+
+        // Get file
+        const file = fileInput.files[0];
+        if (!file) {
+            errorText.textContent = 'Please select a file';
+            errorMessage.classList.remove('hidden');
+            progressContainer.classList.add('hidden');
+            submitBtn.disabled = false;
+            return;
+        }
+
+        // Create form data
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('is_public', isPublicCheckbox.checked);
+
+        try {
+            // Upload with progress
+            const xhr = new XMLHttpRequest();
+
+            xhr.upload.addEventListener('progress', function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percentComplete + '%';
+                    progressText.textContent = Math.round(percentComplete) + '%';
+                }
+            });
+
+            xhr.addEventListener('load', function() {
+                if (xhr.status === 201) {
+                    const result = JSON.parse(xhr.responseText);
+                    successText.innerHTML = `
+                        <strong>Filename:</strong> ${result.filename}<br>
+                        <strong>Size:</strong> ${(result.file_size / 1024).toFixed(2)} KB<br>
+                        <strong>Type:</strong> ${result.mime_type}<br>
+                        <strong>ID:</strong> ${result.public_id}
+                    `;
+                    successMessage.classList.remove('hidden');
+                    progressContainer.classList.add('hidden');
+
+                    // Reset form
+                    fileInput.value = '';
+                    isPublicCheckbox.checked = false;
+                    document.getElementById('preview').classList.add('hidden');
+                } else {
+                    const error = JSON.parse(xhr.responseText);
+                    errorText.textContent = error.detail || 'Upload failed';
+                    errorMessage.classList.remove('hidden');
+                    progressContainer.classList.add('hidden');
+                }
+                submitBtn.disabled = false;
+            });
+
+            xhr.addEventListener('error', function() {
+                errorText.textContent = 'Network error occurred';
+                errorMessage.classList.remove('hidden');
+                progressContainer.classList.add('hidden');
+                submitBtn.disabled = false;
+            });
+
+            xhr.open('POST', '/files/upload');
+            xhr.send(formData);
+
+        } catch (error) {
+            errorText.textContent = error.message || 'Upload failed';
+            errorMessage.classList.remove('hidden');
+            progressContainer.classList.add('hidden');
+            submitBtn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,291 @@
+# kifekwa Model Configuration Example
+# This file demonstrates the complete structure for model configuration
+# as specified in the CDC (Cahier des Charges)
+#
+# Priority hierarchy: decorator < yaml < environment variables
+#
+# File organization options:
+# 1. Single file: config/models.yaml (all models in one file)
+# 2. Per model: config/models/article.yaml, config/models/user.yaml
+# 3. Per environment: config/models.production.yaml, config/models.staging.yaml
+
+# ============================================================================
+# APPLICATION CONFIGURATION (Optional)
+# ============================================================================
+app:
+  name: "kifekwa"
+  debug: false
+  version: "2.0.0"
+
+# ============================================================================
+# DATABASE CONFIGURATION (Optional)
+# ============================================================================
+database:
+  url: "mongodb://localhost:27017"
+  name: "kifekwa"
+  max_pool_size: 10
+  min_pool_size: 1
+
+# ============================================================================
+# SECURITY CONFIGURATION (Optional)
+# ============================================================================
+security:
+  jwt_algorithm: "HS256"
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8000"
+
+# ============================================================================
+# MODELS CONFIGURATION (Required for @crud_model override)
+# ============================================================================
+models:
+  # --------------------------------------------------------------------------
+  # Article Model - Blog/CMS use case
+  # --------------------------------------------------------------------------
+  Article:
+    # Collection name in MongoDB
+    table_name: "articles"
+
+    # Model description (for documentation)
+    description: "Blog articles with public access"
+
+    # Authentication levels for CRUD operations
+    # Values: "public", "users", "owner", "admin", "custom"
+    auth:
+      get_all: "public" # Anyone can list articles
+      get_one: "public" # Anyone can read an article
+      create: "users" # Authenticated users can create
+      update: "owner" # Only owner can update
+      delete: "owner" # Only owner can delete
+
+    # Field visibility configuration
+    field_visibility:
+      public: # Visible to everyone
+        - title
+        - slug
+        - content
+        - published_at
+      users: # Visible to authenticated users
+        - author
+        - category
+      owner: # Visible to owner only
+        - draft
+        - notes
+        - scheduled_at
+      admin: # Visible to admins only
+        - featured
+        - priority
+        - internal_notes
+      groups: # Group-specific fields
+        premium:
+          - premium_content
+        editors:
+          - edit_history
+
+    # Rate limiting per operation
+    # Format: "requests/period" (e.g., "100/hour", "10/minute")
+    rate_limit:
+      get_all: "100/hour"
+      get_one: "200/hour"
+      create: "10/minute"
+      update: "20/minute"
+      delete: "5/minute"
+
+    # Soft delete (logical deletion)
+    soft_delete: true
+
+    # Enable admin UI for this model
+    admin_ui: true
+
+    # Enable full-text search
+    searchable: true
+
+    # Allow external configuration override
+    enable_external_config: true
+
+    # Custom endpoint configuration (optional)
+    endpoints:
+      get_all:
+        enabled: true
+        path: "/articles"
+      get_one:
+        enabled: true
+        path: "/articles/{id}"
+      create:
+        enabled: true
+      update:
+        enabled: true
+      delete:
+        enabled: true
+
+  # --------------------------------------------------------------------------
+  # User Model - Authentication and user management
+  # --------------------------------------------------------------------------
+  User:
+    table_name: "users"
+    description: "User accounts with authentication"
+
+    auth:
+      get_all: "admin" # Only admins can list users
+      get_one: "owner" # Users can see their own profile
+      create: "public" # Public registration
+      update: "owner" # Users can update their profile
+      delete: "admin" # Only admins can delete users
+
+    field_visibility:
+      public:
+        - username
+        - avatar
+      users:
+        - email
+        - first_name
+        - last_name
+      owner:
+        - phone
+        - address
+        - preferences
+      admin:
+        - role
+        - is_active
+        - last_login
+        - hashed_password
+
+    rate_limit:
+      get_all: "50/hour"
+      create: "5/minute" # Prevent registration spam
+      update: "30/minute"
+
+    soft_delete: false # Hard delete for GDPR compliance
+    admin_ui: true
+    searchable: true
+    enable_external_config: false # Lock critical model config
+
+  # --------------------------------------------------------------------------
+  # Book Model - Library/Catalog use case
+  # --------------------------------------------------------------------------
+  Book:
+    table_name: "books"
+    description: "Shared library books"
+
+    auth:
+      get_all: "users" # Authenticated users can browse
+      get_one: "users"
+      create: "admin" # Only admins can add books
+      update: "admin"
+      delete: "admin"
+
+    field_visibility:
+      public:
+        - title
+        - author
+        - isbn
+        - cover_image
+      users:
+        - description
+        - publisher
+        - year
+        - available_copies
+      admin:
+        - purchase_price
+        - supplier
+        - internal_notes
+
+    rate_limit:
+      get_all: "200/hour"
+      create: "20/hour"
+
+    soft_delete: true
+    admin_ui: true
+    searchable: true
+    enable_external_config: true
+
+  # --------------------------------------------------------------------------
+  # Document Model - Enterprise/Team use case
+  # --------------------------------------------------------------------------
+  Document:
+    table_name: "documents"
+    description: "Corporate documents with team access"
+
+    auth:
+      get_all: "users"
+      get_one: "custom" # Custom permission checker
+      create: "users"
+      update: "owner"
+      delete: "owner"
+
+    field_visibility:
+      users:
+        - title
+        - document_type
+        - created_at
+      owner:
+        - content
+        - attachments
+        - collaborators
+      admin:
+        - team_id
+        - department
+        - classification
+
+    rate_limit:
+      get_all: "300/hour"
+      create: "50/hour"
+      update: "100/hour"
+
+    soft_delete: true
+    admin_ui: true
+    searchable: true
+    enable_external_config: true
+
+  # --------------------------------------------------------------------------
+  # Comment Model - Nested resources
+  # --------------------------------------------------------------------------
+  Comment:
+    table_name: "comments"
+    description: "User comments on articles"
+
+    auth:
+      get_all: "public"
+      get_one: "public"
+      create: "users"
+      update: "owner"
+      delete: "owner"
+
+    field_visibility:
+      public:
+        - content
+        - author
+        - created_at
+      owner:
+        - edited
+        - edit_history
+      admin:
+        - ip_address
+        - user_agent
+        - is_flagged
+
+    rate_limit:
+      create: "10/minute" # Prevent comment spam
+      delete: "20/minute"
+
+    soft_delete: true
+    admin_ui: false # Managed through Article admin
+    searchable: false
+    enable_external_config: true
+
+# ============================================================================
+# CUSTOM CONFIGURATION (Optional)
+# ============================================================================
+custom:
+  feature_flags:
+    enable_notifications: true
+    enable_webhooks: false
+    enable_file_uploads: true
+
+  integrations:
+    email_service: "smtp"
+    storage_service: "local"
+
+  limits:
+    max_file_size: 10485760 # 10 MB
+    max_upload_per_day: 100

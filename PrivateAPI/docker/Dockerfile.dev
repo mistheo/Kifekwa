@@ -1,0 +1,42 @@
+# filepath: /home/mistheo/Devs/FastForgeV2/docker/Dockerfile.dev
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies including Node.js
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    curl \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements
+COPY requirements.txt .
+
+# Install Python dependencies with pip caching
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy package.json and package-lock.json for npm dependencies
+COPY package.json package-lock.json* ./
+
+# Install npm dependencies
+RUN npm install
+
+# Copy TailwindCSS configuration
+COPY tailwind.config.js postcss.config.js ./
+
+# Copy application code
+COPY app ./app
+COPY config ./config
+COPY tests ./tests
+
+# Build TailwindCSS and create necessary directories
+RUN npm run build:css && mkdir -p uploads logs
+
+# Expose port
+EXPOSE 8000
+
+# Run uvicorn with hot reload
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/app"]

@@ -1,0 +1,354 @@
+{#
+Generic Detail View Component
+
+Usage:
+{% include 'components/detail.html' with context %}
+
+Required context variables:
+- item: The document object to display
+- fields: List of field definitions to display
+  [
+    {
+      'key': 'field_name',
+      'label': 'Field Label',
+      'format': 'text|email|date|datetime|boolean|badge|uuid|objectid',
+      'badge_color': 'green|blue|red|yellow|gray',  # for badge format
+    }
+  ]
+
+Optional context variables:
+- title: Title for the detail card (default: 'Détails')
+- show_metadata: Show metadata section (default: True)
+- metadata_fields: Custom metadata fields to display
+- actions: List of action buttons
+  [
+    {
+      'label': 'Edit',
+      'url': '/admin/users/{id}/edit',
+      'color': 'blue',
+      'icon': 'edit'  # optional
+    }
+  ]
+#}
+
+{% set title = title|default('Détails') %}
+{% set show_metadata = show_metadata|default(True) %}
+
+<div class="bg-white rounded-lg shadow-sm overflow-hidden" x-data="{ activeTab: 'details' }">
+    <!-- Header with actions -->
+    <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+        <h2 class="text-xl font-semibold text-gray-900">{{ title }}</h2>
+
+        {% if actions %}
+        <div class="flex items-center space-x-2">
+            {% for action in actions %}
+            <a
+                href="{{ action.url.replace('{id}', item.id|string) if '{id}' in action.url else action.url }}"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-{{ action.color|default('blue') }}-600 hover:bg-{{ action.color|default('blue') }}-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-{{ action.color|default('blue') }}-500"
+                {% if action.get('confirm') %}
+                onclick="return confirm('{{ action.confirm }}')"
+                {% endif %}
+            >
+                {% if action.get('icon') %}
+                    {% if action.icon == 'edit' %}
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    {% elif action.icon == 'delete' %}
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {% elif action.icon == 'back' %}
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    {% endif %}
+                {% endif %}
+                {{ action.label }}
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="border-b border-gray-200 px-6">
+        <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+            <!-- Details Tab -->
+            <button
+                @click="activeTab = 'details'"
+                :class="activeTab === 'details' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors"
+            >
+                <div class="flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Détails
+                </div>
+            </button>
+
+            <!-- Metadata Tab -->
+            {% if show_metadata %}
+            <button
+                @click="activeTab = 'metadata'"
+                :class="activeTab === 'metadata' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors"
+            >
+                <div class="flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                    Métadonnées
+                </div>
+            </button>
+            {% endif %}
+
+            <!-- JSON Tab -->
+            <button
+                @click="activeTab = 'json'"
+                :class="activeTab === 'json' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors"
+            >
+                <div class="flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                    </svg>
+                    JSON
+                </div>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Details Tab Content -->
+    <div x-show="activeTab === 'details'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+    <!-- Main fields -->
+    <div class="px-6 py-4">
+        <dl class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+            {% for field in fields %}
+            <div class="sm:col-span-1">
+                <dt class="text-sm font-medium text-gray-500">
+                    {{ field.label }}
+                </dt>
+                <dd class="mt-1 text-sm text-gray-900">
+                    {% set field_value = item[field.key] if item[field.key] is not none else '-' %}
+
+                    {% if field.get('format') == 'email' %}
+                        <a href="mailto:{{ field_value }}" class="text-blue-600 hover:text-blue-800">
+                            {{ field_value }}
+                        </a>
+
+                    {% elif field.get('format') == 'date' %}
+                        {{ field_value.strftime('%d/%m/%Y') if field_value != '-' else '-' }}
+
+                    {% elif field.get('format') == 'datetime' %}
+                        {{ field_value.strftime('%d/%m/%Y %H:%M:%S') if field_value != '-' else '-' }}
+
+                    {% elif field.get('format') == 'boolean' %}
+                        {% if field_value == '-' %}
+                            -
+                        {% elif field_value %}
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-green-500 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span class="text-green-700">Oui</span>
+                            </div>
+                        {% else %}
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-red-500 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span class="text-red-700">Non</span>
+                            </div>
+                        {% endif %}
+
+                    {% elif field.get('format') == 'badge' %}
+                        {% set badge_color = field.get('badge_color', 'blue') %}
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-{{ badge_color }}-100 text-{{ badge_color }}-800">
+                            {{ field_value }}
+                        </span>
+
+                    {% elif field.get('format') == 'uuid' %}
+                        <code class="px-2 py-1 bg-gray-100 rounded text-xs font-mono">
+                            {{ field_value }}
+                        </code>
+
+                    {% elif field.get('format') == 'objectid' %}
+                        <code class="px-2 py-1 bg-gray-100 rounded text-xs font-mono">
+                            {{ field_value }}
+                        </code>
+
+                    {% else %}
+                        {{ field_value }}
+                    {% endif %}
+                </dd>
+            </div>
+            {% endfor %}
+        </dl>
+    </div>
+    </div>
+
+    <!-- Metadata Tab Content -->
+    {% if show_metadata %}
+    <div x-show="activeTab === 'metadata'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+    <div class="px-6 py-4 bg-gray-50 border-t border-gray-200">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">Métadonnées</h3>
+        <dl class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {% if metadata_fields %}
+                {% for field in metadata_fields %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        {{ field.label }}
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        {% set field_value = item[field.key] if item[field.key] is not none else '-' %}
+
+                        {% if field.get('format') == 'datetime' %}
+                            {{ field_value.strftime('%d/%m/%Y %H:%M:%S') if field_value != '-' else '-' }}
+                        {% elif field.get('format') == 'objectid' or field.get('format') == 'uuid' %}
+                            <code class="px-1.5 py-0.5 bg-gray-200 rounded text-xs font-mono">
+                                {{ field_value }}
+                            </code>
+                        {% else %}
+                            {{ field_value }}
+                        {% endif %}
+                    </dd>
+                </div>
+                {% endfor %}
+            {% else %}
+                {# Default metadata fields from BaseFastForgeDocument #}
+                {% if item.public_id %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        ID Public
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        <code class="px-1.5 py-0.5 bg-gray-200 rounded text-xs font-mono">
+                            {{ item.public_id }}
+                        </code>
+                    </dd>
+                </div>
+                {% endif %}
+
+                {% if item.created_at %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        Créé le
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        {{ item.created_at.strftime('%d/%m/%Y %H:%M:%S') }}
+                    </dd>
+                </div>
+                {% endif %}
+
+                {% if item.updated_at %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        Modifié le
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        {{ item.updated_at.strftime('%d/%m/%Y %H:%M:%S') }}
+                    </dd>
+                </div>
+                {% endif %}
+
+                {% if item.created_by %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        Créé par
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        <code class="px-1.5 py-0.5 bg-gray-200 rounded text-xs font-mono">
+                            {{ item.created_by }}
+                        </code>
+                    </dd>
+                </div>
+                {% endif %}
+
+                {% if item.owner_id %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        Propriétaire
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        <code class="px-1.5 py-0.5 bg-gray-200 rounded text-xs font-mono">
+                            {{ item.owner_id }}
+                        </code>
+                    </dd>
+                </div>
+                {% endif %}
+
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        Statut
+                    </dt>
+                    <dd class="mt-1 text-xs">
+                        {% if item.is_active %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                Actif
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                Inactif
+                            </span>
+                        {% endif %}
+                    </dd>
+                </div>
+
+                {% if not item.is_active and item.deleted_at %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        Supprimé le
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        {{ item.deleted_at.strftime('%d/%m/%Y %H:%M:%S') }}
+                    </dd>
+                </div>
+                {% endif %}
+
+                {% if not item.is_active and item.deleted_by %}
+                <div>
+                    <dt class="text-xs font-medium text-gray-500">
+                        Supprimé par
+                    </dt>
+                    <dd class="mt-1 text-xs text-gray-900">
+                        <code class="px-1.5 py-0.5 bg-gray-200 rounded text-xs font-mono">
+                            {{ item.deleted_by }}
+                        </code>
+                    </dd>
+                </div>
+                {% endif %}
+            {% endif %}
+        </dl>
+    </div>
+    </div>
+    {% endif %}
+
+    <!-- JSON Tab Content -->
+    <div x-show="activeTab === 'json'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+        <div class="px-6 py-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-gray-700">Données JSON</h3>
+                <button
+                    @click="navigator.clipboard.writeText(JSON.stringify({{ item_json | tojson }}))"
+                    class="inline-flex items-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    Copier
+                </button>
+            </div>
+            <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto">
+                <pre class="text-sm text-gray-100 font-mono"><code class="text-white">{{ item_json | tojson(indent=4) }}</code></pre>
+            </div>
+        </div>
+    </div>
+</div>

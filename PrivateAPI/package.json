@@ -1,0 +1,31 @@
+{
+  "name": "kifekwa-admin-ui",
+  "version": "1.0.0",
+  "description": "TailwindCSS build configuration for kifekwa Admin UI",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./app/static/css/input.css -o ./app/static/css/output.css --minify",
+    "watch:css": "tailwindcss -i ./app/static/css/input.css -o ./app/static/css/output.css --watch",
+    "dev": "npm run watch:css",
+    "prod": "NODE_ENV=production npm run build:css"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.7",
+    "@tailwindcss/typography": "^0.5.10",
+    "autoprefixer": "^10.4.23",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.19"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "tailwindcss",
+    "fastapi",
+    "admin-ui",
+    "kifekwa"
+  ],
+  "author": "kifekwa Team",
+  "license": "MIT"
+}

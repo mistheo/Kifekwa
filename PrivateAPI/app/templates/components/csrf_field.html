@@ -1,0 +1,19 @@
+{#
+CSRF Token Field Component
+
+Usage:
+{% include 'components/csrf_field.html' with context %}
+
+Required context variables:
+- csrf_token: The CSRF token value
+
+This component adds a hidden CSRF token field to forms for protection against
+Cross-Site Request Forgery attacks.
+#}
+
+<input
+    type="hidden"
+    name="csrf_token"
+    value="{{ csrf_token }}"
+    required
+>

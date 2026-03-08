@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+
+{% block title %}Test Admin Template{% endblock %}
+
+{% block page_title %}Test du Template{% endblock %}
+
+{% block sidebar_nav %}
+<!-- Example sidebar navigation items -->
+<a href="#" class="flex items-center px-4 py-3 text-gray-300 hover:bg-gray-700 hover:text-white rounded-lg transition-colors">
+    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+    </svg>
+    Utilisateurs
+</a>
+<a href="#" class="flex items-center px-4 py-3 text-gray-300 hover:bg-gray-700 hover:text-white rounded-lg transition-colors">
+    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    </svg>
+    Articles
+</a>
+<a href="#" class="flex items-center px-4 py-3 text-gray-300 hover:bg-gray-700 hover:text-white rounded-lg transition-colors">
+    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+    Paramètres
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Welcome Card -->
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <h2 class="text-2xl font-bold text-gray-900 mb-2">Bienvenue dans kifekwa Admin</h2>
+        <p class="text-gray-600">Ce template utilise TailwindCSS et Alpine.js pour créer une interface réactive et moderne.</p>
+    </div>
+
+    <!-- Alerts Demo -->
+    <div>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Alerts</h3>
+
+        {% set alert_type = 'success' %}
+        {% set alert_message = 'Opération réussie ! Les données ont été enregistrées.' %}
+        {% set alert_title = 'Succès' %}
+        {% include 'components/alerts.html' %}
+
+        {% set alert_type = 'info' %}
+        {% set alert_message = 'Cette fonctionnalité utilise TailwindCSS et Alpine.js' %}
+        {% include 'components/alerts.html' %}
+
+        {% set alert_type = 'warning' %}
+        {% set alert_message = 'Attention : Cette action ne peut pas être annulée.' %}
+        {% set alert_title = 'Avertissement' %}
+        {% include 'components/alerts.html' %}
+
+        {% set alert_type = 'error' %}
+        {% set alert_message = 'Une erreur est survenue lors du traitement.' %}
+        {% set alert_title = 'Erreur' %}
+        {% include 'components/alerts.html' %}
+    </div>
+
+    <!-- Table Demo -->
+    <div>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Table Component</h3>
+
+        <div x-data="{ selected: [], selectAll: false, toggleAll() { this.selected = this.selectAll ? ['1', '2', '3', '4', '5'] : [] } }">
+            {% set items = [
+                {'id': '1', 'username': 'john_doe', 'email': 'john@example.com', 'role': 'Admin', 'is_active': true},
+                {'id': '2', 'username': 'jane_smith', 'email': 'jane@example.com', 'role': 'User', 'is_active': true},
+                {'id': '3', 'username': 'bob_wilson', 'email': 'bob@example.com', 'role': 'User', 'is_active': false},
+                {'id': '4', 'username': 'alice_brown', 'email': 'alice@example.com', 'role': 'Admin', 'is_active': true},
+                {'id': '5', 'username': 'charlie_davis', 'email': 'charlie@example.com', 'role': 'User', 'is_active': true}
+            ] %}
+
+            {% set columns = [
+                {'key': 'username', 'label': 'Utilisateur', 'sortable': true},
+                {'key': 'email', 'label': 'Email', 'sortable': true},
+                {'key': 'role', 'label': 'Rôle', 'format': 'badge'},
+                {'key': 'is_active', 'label': 'Actif', 'format': 'boolean'}
+            ] %}
+
+            {% set actions = [
+                {'label': 'Voir', 'url': '/admin/users/{id}', 'color': 'blue'},
+                {'label': 'Modifier', 'url': '/admin/users/{id}/edit', 'color': 'yellow'},
+                {'label': 'Supprimer', 'url': '/admin/users/{id}/delete', 'color': 'red', 'confirm': 'Êtes-vous sûr ?'}
+            ] %}
+
+            {% set selectable = true %}
+
+            {% include 'components/table.html' %}
+
+            <!-- Bulk actions -->
+            <div x-show="selected.length > 0" class="mt-4 p-4 bg-blue-50 rounded-lg">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-blue-900">
+                        <span x-text="selected.length"></span> élément(s) sélectionné(s)
+                    </span>
+                    <div class="space-x-2">
+                        <button @click="alert('Exporter ' + selected.length + ' items')" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Exporter
+                        </button>
+                        <button @click="alert('Supprimer ' + selected.length + ' items'); selected = []" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                            Supprimer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination Demo -->
+    <div>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Pagination</h3>
+
+        {% set page = 3 %}
+        {% set pages = 10 %}
+        {% set total = 95 %}
+        {% set page_size = 10 %}
+
+        {% include 'components/pagination.html' %}
+    </div>
+
+    <!-- Form Demo -->
+    <div>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Form Component</h3>
+
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            {% set fields = [
+                {
+                    'name': 'username',
+                    'label': 'Nom d\'utilisateur',
+                    'type': 'text',
+                    'required': true,
+                    'placeholder': 'john_doe',
+                    'help': 'Entre 3 et 50 caractères, alphanumériques et underscores uniquement'
+                },
+                {
+                    'name': 'email',
+                    'label': 'Adresse email',
+                    'type': 'email',
+                    'required': true,
+                    'placeholder': 'utilisateur@example.com'
+                },
+                {
+                    'name': 'password',
+                    'label': 'Mot de passe',
+                    'type': 'password',
+                    'required': true,
+                    'help': 'Au moins 8 caractères avec majuscules, minuscules et chiffres'
+                },
+                {
+                    'name': 'role',
+                    'label': 'Rôle',
+                    'type': 'select',
+                    'required': true,
+                    'options': [
+                        {'value': 'user', 'label': 'Utilisateur'},
+                        {'value': 'admin', 'label': 'Administrateur'},
+                        {'value': 'super_admin', 'label': 'Super Administrateur'}
+                    ]
+                },
+                {
+                    'name': 'bio',
+                    'label': 'Biographie',
+                    'type': 'textarea',
+                    'rows': 4,
+                    'placeholder': 'Parlez-nous de vous...'
+                },
+                {
+                    'name': 'is_active',
+                    'label': 'Compte actif',
+                    'type': 'checkbox',
+                    'value': true,
+                    'help': 'Désactiver pour empêcher la connexion'
+                },
+                {
+                    'name': 'notification_preference',
+                    'label': 'Préférence de notification',
+                    'type': 'radio',
+                    'required': true,
+                    'options': [
+                        {'value': 'email', 'label': 'Par email'},
+                        {'value': 'sms', 'label': 'Par SMS'},
+                        {'value': 'none', 'label': 'Aucune notification'}
+                    ]
+                }
+            ] %}
+
+            {% set form_action = '#' %}
+            {% set submit_label = 'Créer l\'utilisateur' %}
+            {% set cancel_url = '/admin/test' %}
+
+            {% include 'components/form.html' %}
+        </div>
+    </div>
+
+    <!-- Alpine.js Demo Components (Original) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Modal Demo -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Modal (Alpine.js)</h3>
+
+            <div x-data="{ modalOpen: false }">
+                <button
+                    @click="modalOpen = true"
+                    class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                >
+                    Ouvrir Modal
+                </button>
+
+                <!-- Modal -->
+                <div
+                    x-show="modalOpen"
+                    class="fixed inset-0 z-50 overflow-y-auto"
+                    style="display: none;"
+                >
+                    <div class="fixed inset-0 bg-black bg-opacity-50" @click="modalOpen = false"></div>
+
+                    <div class="relative min-h-screen flex items-center justify-center p-4">
+                        <div
+                            @click.outside="modalOpen = false"
+                            class="relative bg-white rounded-lg shadow-xl max-w-md w-full p-6"
+                        >
+                            <h3 class="text-xl font-bold mb-4">Exemple de Modal</h3>
+                            <p class="text-gray-600 mb-6">Ceci est un modal créé avec Alpine.js et TailwindCSS.</p>
+
+                            <div class="flex justify-end space-x-2">
+                                <button
+                                    @click="modalOpen = false"
+                                    class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+                                >
+                                    Fermer
+                                </button>
+                                <button
+                                    @click="modalOpen = false"
+                                    class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                                >
+                                    OK
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs Demo -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Tabs (Alpine.js)</h3>
+
+            <div x-data="{ activeTab: 'tab1' }">
+                <div class="flex border-b border-gray-200 mb-4">
+                    <button
+                        @click="activeTab = 'tab1'"
+                        :class="activeTab === 'tab1' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500'"
+                        class="px-4 py-2 border-b-2 font-medium transition-colors"
+                    >
+                        Tab 1
+                    </button>
+                    <button
+                        @click="activeTab = 'tab2'"
+                        :class="activeTab === 'tab2' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500'"
+                        class="px-4 py-2 border-b-2 font-medium transition-colors"
+                    >
+                        Tab 2
+                    </button>
+                    <button
+                        @click="activeTab = 'tab3'"
+                        :class="activeTab === 'tab3' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500'"
+                        class="px-4 py-2 border-b-2 font-medium transition-colors"
+                    >
+                        Tab 3
+                    </button>
+                </div>
+
+                <div>
+                    <div x-show="activeTab === 'tab1'" class="text-gray-600">
+                        Contenu du premier onglet avec Alpine.js
+                    </div>
+                    <div x-show="activeTab === 'tab2'" class="text-gray-600">
+                        Contenu du deuxième onglet
+                    </div>
+                    <div x-show="activeTab === 'tab3'" class="text-gray-600">
+                        Contenu du troisième onglet
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Counter Demo -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Counter (Alpine.js)</h3>
+
+            <div x-data="{ count: 0 }">
+                <div class="flex items-center space-x-4">
+                    <button
+                        @click="count--"
+                        class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                    >
+                        -
+                    </button>
+                    <span class="text-3xl font-bold" x-text="count"></span>
+                    <button
+                        @click="count++"
+                        class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
+                    >
+                        +
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Demo -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Démo Search (Alpine.js)</h3>
+
+            <div x-data="{ search: '' }">
+                <input
+                    type="text"
+                    x-model="search"
+                    placeholder="Tapez quelque chose..."
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                <p class="mt-2 text-gray-600">
+                    Vous avez tapé: <span class="font-semibold" x-text="search || '(rien)'"></span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1 @@
+"""ModelRegistry test suite."""

@@ -1,0 +1,148 @@
+{#
+Generic Table Component
+
+Usage:
+{% include 'components/table.html' with context %}
+
+Required context variables:
+- items: List of items to display
+- columns: List of column definitions [{'key': 'field_name', 'label': 'Display Name', 'sortable': True}]
+
+Optional context variables:
+- table_id: HTML ID for the table (default: 'data-table')
+- selectable: Enable row selection with checkboxes (default: False)
+- actions: List of action buttons for each row
+- empty_message: Message when no items (default: 'Aucun élément trouvé')
+- sort_by: Current sort field
+- sort_order: Current sort order ('asc' or 'desc')
+#}
+
+{% set table_id = table_id|default('data-table') %}
+{% set selectable = selectable|default(False) %}
+{% set empty_message = empty_message|default('Aucun élément trouvé') %}
+
+<div class="bg-white rounded-lg shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+        <table id="{{ table_id }}" class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    {% if selectable %}
+                    <th scope="col" class="w-12 px-6 py-3">
+                        <input
+                            type="checkbox"
+                            x-model="selectAll"
+                            @change="toggleAll"
+                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        >
+                    </th>
+                    {% endif %}
+
+                    {% for column in columns %}
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        {% if column.sortable %}
+                        <a
+                            href="?sort_by={{ column.key }}&sort_order={% if sort_by == column.key and sort_order == 'asc' %}desc{% else %}asc{% endif %}"
+                            class="flex items-center space-x-1 hover:text-gray-700"
+                        >
+                            <span>{{ column.label }}</span>
+                            {% if sort_by == column.key %}
+                                {% if sort_order == 'asc' %}
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                                </svg>
+                                {% else %}
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                                {% endif %}
+                            {% endif %}
+                        </a>
+                        {% else %}
+                        {{ column.label }}
+                        {% endif %}
+                    </th>
+                    {% endfor %}
+
+                    {% if actions %}
+                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                    </th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% if items %}
+                    {% for item in items %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        {% if selectable %}
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <input
+                                type="checkbox"
+                                :value="'{{ item.id }}'"
+                                x-model="selected"
+                                class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            >
+                        </td>
+                        {% endif %}
+
+                        {% for column in columns %}
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">
+                                {% if column.get('format') == 'badge' %}
+                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                        {{ item[column.key] }}
+                                    </span>
+                                {% elif column.get('format') == 'date' %}
+                                    {{ item[column.key].strftime('%d/%m/%Y %H:%M') if item[column.key] else '-' }}
+                                {% elif column.get('format') == 'boolean' %}
+                                    {% if item[column.key] %}
+                                        <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    {% else %}
+                                        <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    {% endif %}
+                                {% else %}
+                                    {{ item[column.key] if item[column.key] is not none else '-' }}
+                                {% endif %}
+                            </div>
+                        </td>
+                        {% endfor %}
+
+                        {% if actions %}
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div class="flex justify-end space-x-2">
+                                {% for action in actions %}
+                                <a
+                                    href="{{ action.url.replace('{id}', item.id|string) }}"
+                                    class="text-{{ action.color|default('blue') }}-600 hover:text-{{ action.color|default('blue') }}-900"
+                                    {% if action.get('confirm') %}
+                                    onclick="return confirm('{{ action.confirm }}')"
+                                    {% endif %}
+                                >
+                                    {{ action.label }}
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="{{ columns|length + (1 if selectable else 0) + (1 if actions else 0) }}" class="px-6 py-12 text-center">
+                            <div class="text-gray-500">
+                                <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                                </svg>
+                                <p class="text-sm">{{ empty_message }}</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
