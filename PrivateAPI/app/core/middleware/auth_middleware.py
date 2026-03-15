@@ -14,6 +14,7 @@ from starlette.types import ASGIApp
 
 from app.core.context.types import UserContext, UserRole
 from app.core.context.user_context import set_current_user
+from app.services.jwt import JWTService
 
 logger = logging.getLogger(__name__)
 
@@ -33,15 +34,16 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
     ----------
     app : FastAPI
         The FastAPI application instance
-    jwt_service : Optional[JWTService], default=None
-        Service for JWT token validation. If None, middleware only extracts
-        but doesn't validate (useful for testing)
+    redis_manager : Optional[RedisManager], default=None
+        Redis manager singleton for token blacklist checking. The manager's
+        client will be accessed at request time (after lifespan startup).
 
     Examples
     --------
     >>> from fastapi import FastAPI
+    >>> from app.config.redis import redis_manager
     >>> app = FastAPI()
-    >>> app.add_middleware(AuthenticationMiddleware, jwt_service=jwt_service)
+    >>> app.add_middleware(AuthenticationMiddleware, redis_manager=redis_manager)
 
     Notes
     -----
@@ -53,18 +55,18 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
     when explicitly required by route dependencies.
     """
 
-    def __init__(self, app: ASGIApp, jwt_service: Any = None):
+    def __init__(self, app: ASGIApp, redis_manager: Any = None):
         """Initialize the authentication middleware.
 
         Parameters
         ----------
         app : FastAPI
             FastAPI application instance
-        jwt_service : Optional[JWTService], default=None
-            JWT validation service
+        redis_manager : Optional[RedisManager], default=None
+            Redis manager singleton for token blacklist checking
         """
         super().__init__(app)
-        self.jwt_service = jwt_service
+        self.redis_manager = redis_manager
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         """Process each request to extract and validate authentication.
@@ -96,7 +98,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         # Extract token from Authorization header
         token = self._extract_token(request)
 
-        if token and self.jwt_service:
+        if token:
             # Validate token and set user context
             user_context = await self._validate_and_create_context(token)
             set_current_user(user_context)
@@ -168,21 +170,27 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         This method swallows all token validation errors to maintain
         the non-blocking middleware behavior. Protected endpoints
         will fail later when they check for required authentication.
+
+        JWTService is created per-request to get the current Redis client
+        state (which is set after lifespan startup).
         """
         try:
+            # Get Redis client from manager (will be set after lifespan startup)
+            redis_client = self.redis_manager.client if self.redis_manager else None
+            jwt_service = JWTService(redis_client=redis_client)
+
             # Validate token using JWT service
-            claims = await self.jwt_service.verify_token(token)
+            claims = await jwt_service.verify_token(token)
 
             # Check if token is blacklisted
-            if await self.jwt_service.is_blacklisted(token):
+            if await jwt_service.is_blacklisted(token):
                 logger.info("Blacklisted token attempted", extra={"user_id": claims.get("user_id")})
                 return None
 
-            #
             # Create UserContext from token claims
             user_context = UserContext(
                 id=claims["user_id"],
-                email=claims["email"],
+                email=claims.get("email", ""),
                 role=UserRole(claims.get("role", "user")),
                 username=claims.get("username"),
             )

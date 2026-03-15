@@ -164,9 +164,9 @@ class JWTService:
     async def create_access_token(
         self,
         user_id: str,
-        email: str,
         role: str,
-        username: str | None = None,
+        username: str,
+        email: str | None = None,
         additional_claims: dict[str, Any] | None = None,
     ) -> tuple[str, int]:
         """
@@ -179,12 +179,12 @@ class JWTService:
         ----------
         user_id : str
             User's unique identifier (MongoDB ObjectId as string).
-        email : str
-            User's email address.
         role : str
             User's role (e.g., "user", "admin", "super_admin").
-        username : str, optional
-            User's username/display name.
+        username : str
+            User's username (required for Kifekwa username-based auth).
+        email : str, optional
+            User's email address (not used in Kifekwa, kept for compatibility).
         additional_claims : dict[str, Any], optional
             Additional custom claims to include in the token.
 
@@ -197,7 +197,6 @@ class JWTService:
         --------
         >>> token, expires_at = await jwt_service.create_access_token(
         ...     user_id="507f1f77bcf86cd799439011",
-        ...     email="john@example.com",
         ...     role="user",
         ...     username="john_doe",
         ... )
@@ -210,9 +209,8 @@ class JWTService:
         -----
         Standard claims included:
         - user_id: User identifier
-        - email: User email
+        - username: User username
         - role: User role
-        - username: User username (optional)
         - exp: Expiration timestamp
         - iat: Issued at timestamp
         - type: Token type ("access")
@@ -223,15 +221,15 @@ class JWTService:
 
         claims: dict[str, Any] = {
             "user_id": user_id,
-            "email": email,
+            "username": username,
             "role": role,
             "exp": expiration,
             "iat": now,
             "type": "access",
         }
 
-        if username:
-            claims["username"] = username
+        if email:
+            claims["email"] = email
 
         if additional_claims:
             claims.update(additional_claims)
@@ -246,7 +244,7 @@ class JWTService:
             "Access token created",
             extra={
                 "user_id": user_id,
-                "email": email,
+                "username": username,
                 "role": role,
                 "expires_in_minutes": self.settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES,
             },
@@ -259,9 +257,9 @@ class JWTService:
     async def create_refresh_token(
         self,
         user_id: str,
-        email: str,
         role: str,
-        username: str | None = None,
+        username: str,
+        email: str | None = None,
         additional_claims: dict[str, Any] | None = None,
     ) -> tuple[str, int]:
         """
@@ -274,12 +272,12 @@ class JWTService:
         ----------
         user_id : str
             User's unique identifier (MongoDB ObjectId as string).
-        email : str
-            User's email address.
         role : str
             User's role (e.g., "user", "admin", "super_admin").
-        username : str, optional
-            User's username/display name.
+        username : str
+            User's username (required for Kifekwa username-based auth).
+        email : str, optional
+            User's email address (not used in Kifekwa, kept for compatibility).
         additional_claims : dict[str, Any], optional
             Additional custom claims to include in the token.
 
@@ -292,7 +290,6 @@ class JWTService:
         --------
         >>> token, expires_at = await jwt_service.create_refresh_token(
         ...     user_id="507f1f77bcf86cd799439011",
-        ...     email="john@example.com",
         ...     role="user",
         ...     username="john_doe",
         ... )
@@ -303,9 +300,8 @@ class JWTService:
         -----
         Standard claims included:
         - user_id: User identifier
-        - email: User email
+        - username: User username
         - role: User role
-        - username: User username (optional)
         - exp: Expiration timestamp
         - iat: Issued at timestamp
         - type: Token type ("refresh")
@@ -316,15 +312,15 @@ class JWTService:
 
         claims: dict[str, Any] = {
             "user_id": user_id,
-            "email": email,
+            "username": username,
             "role": role,
             "exp": expiration,
             "iat": now,
             "type": "refresh",
         }
 
-        if username:
-            claims["username"] = username
+        if email:
+            claims["email"] = email
 
         if additional_claims:
             claims.update(additional_claims)
@@ -339,7 +335,7 @@ class JWTService:
             "Refresh token created",
             extra={
                 "user_id": user_id,
-                "email": email,
+                "username": username,
                 "role": role,
                 "expires_in_days": self.settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS,
             },
@@ -568,9 +564,9 @@ class JWTService:
         # Create new access token with same claims
         return await self.create_access_token(
             user_id=claims["user_id"],
-            email=claims["email"],
             role=claims["role"],
-            username=claims.get("username"),
+            username=claims.get("username", ""),  # Username is required now
+            email=claims.get("email"),  # Email is optional
         )
 
     async def create_invitation_token(

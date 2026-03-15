@@ -11,6 +11,7 @@ import pytest_asyncio
 from beanie import init_beanie
 from mongomock_motor import AsyncMongoMockClient
 
+from app.models.event import Event
 from app.models.file import File
 from app.models.group import Group
 from app.models.group_membership import GroupMembership
@@ -44,5 +45,5 @@ async def init_test_db(mock_db: AsyncMongoMockClient) -> None:
     """
     await init_beanie(
         database=mock_db.test_db,
-        document_models=[User, Group, GroupMembership, File],
+        document_models=[User, Group, GroupMembership, File, Event],
     )

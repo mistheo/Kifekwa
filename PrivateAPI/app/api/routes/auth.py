@@ -7,17 +7,25 @@ including user registration, login, logout, and token management.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Header, HTTPException, status
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+
+from app.core.context.types import UserContext
+from app.core.deps import get_required_user
 from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
     LogoutResponse,
+    ProfileUpdateRequest,
+    RecoverRequest,
+    RecoverResponse,
     RefreshTokenRequest,
     RefreshTokenResponse,
     RegisterRequest,
     RegisterResponse,
 )
+from app.schemas.user import UserMeResponse
 from app.services.auth import AuthService
 
 # Constants
@@ -35,20 +43,20 @@ router = APIRouter(
     response_model=RegisterResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new user",
-    description="Create a new user account with email, username, and password",
+    description="Create a new user account with username and password (no email required)",
     responses={
         201: {
-            "description": "User registered successfully",
+            "description": "User registered successfully with recovery code",
             "model": RegisterResponse,
         },
         400: {
-            "description": "Validation error - email or username already exists",
+            "description": "Validation error - username already exists",
             "content": {
                 "application/json": {
                     "example": {
                         "detail": {
-                            "field": "email",
-                            "message": "Email 'john@example.com' is already registered",
+                            "field": "username",
+                            "message": "Username 'john_doe' is already taken",
                         }
                     }
                 }
@@ -66,24 +74,24 @@ async def register(request: RegisterRequest) -> RegisterResponse:
     """
     Register a new user.
 
-    Creates a new user account with the provided credentials.
-    Validates email and username uniqueness, hashes the password,
-    and stores the user in the database.
+    Creates a new user account with username and password.
+    No email is required - Kifekwa uses username-based authentication.
+    A recovery code is generated and returned ONCE for account recovery.
 
     Parameters
     ----------
     request : RegisterRequest
-        Registration request containing email, username, and password.
+        Registration request containing username, password, and optional display_name.
 
     Returns
     -------
     RegisterResponse
-        User information and success message.
+        User information, recovery code (save it!), and success message.
 
     Raises
     ------
     ValidationException (400)
-        If email or username already exists.
+        If username already exists.
     HTTPException (500)
         If user creation fails.
 
@@ -92,9 +100,9 @@ async def register(request: RegisterRequest) -> RegisterResponse:
     Request body:
     ```json
     {
-        "email": "john@example.com",
         "username": "john_doe",
-        "password": "SecurePass123!"
+        "password": "SecurePass123!",
+        "display_name": "John Doe"
     }
     ```
 
@@ -102,16 +110,17 @@ async def register(request: RegisterRequest) -> RegisterResponse:
     ```json
     {
         "id": "550e8400-e29b-41d4-a716-446655440000",
-        "email": "john@example.com",
         "username": "john_doe",
+        "recovery_code": "A3B7-K9M2",
         "message": "User registered successfully"
     }
     ```
 
     Notes
     -----
-    - Email is automatically converted to lowercase
+    - No email required (username-based authentication)
     - Password is hashed using bcrypt before storage
+    - Recovery code is displayed ONCE - save it securely!
     - User is created with USER role by default
     - User becomes self-owned (owner_id = user.id)
     """
@@ -123,9 +132,7 @@ async def register(request: RegisterRequest) -> RegisterResponse:
     response_model=LoginResponse,
     status_code=status.HTTP_200_OK,
     summary="Login user",
-    description=(
-        "Authenticate user with email/username and password, " "returns access and refresh tokens"
-    ),
+    description="Authenticate user with username and password, returns access and refresh tokens",
     responses={
         200: {
             "description": "Login successful",
@@ -136,7 +143,7 @@ async def register(request: RegisterRequest) -> RegisterResponse:
             "content": {
                 "application/json": {
                     "example": {
-                        "detail": "Invalid email/username or password",
+                        "detail": "Invalid username or password",
                     }
                 }
             },
@@ -167,13 +174,12 @@ async def login(request: LoginRequest) -> LoginResponse:
     """
     Authenticate a user and return access and refresh tokens.
 
-    Accepts either email or username as identifier.
-    Verifies credentials and generates JWT tokens for API access.
+    Verifies username and password, then generates JWT tokens for API access.
 
     Parameters
     ----------
     request : LoginRequest
-        Login request containing identifier (email or username) and password.
+        Login request containing identifier (username) and password.
 
     Returns
     -------
@@ -189,15 +195,7 @@ async def login(request: LoginRequest) -> LoginResponse:
 
     Examples
     --------
-    Request body (with email):
-    ```json
-    {
-        "identifier": "john@example.com",
-        "password": "SecurePass123!"
-    }
-    ```
-
-    Request body (with username):
+    Request body:
     ```json
     {
         "identifier": "john_doe",
@@ -213,17 +211,15 @@ async def login(request: LoginRequest) -> LoginResponse:
         "token_type": "bearer",
         "user": {
             "id": "550e8400-e29b-41d4-a716-446655440000",
-            "email": "john@example.com",
             "username": "john_doe",
-            "role": "user",
-            "email_verified": false
+            "role": "user"
         }
     }
     ```
 
     Notes
     -----
-    - Accepts both email and username as identifier
+    - Identifier is the username (no email in Kifekwa)
     - Password is verified using bcrypt
     - Access token expires in 30 minutes (default)
     - Refresh token expires in 7 days (default)
@@ -403,7 +399,288 @@ async def refresh(request: RefreshTokenRequest) -> RefreshTokenResponse:
     - Refresh token must not be blacklisted (e.g., after logout)
     - New access token has standard expiration (default: 30 minutes)
     - Original refresh token remains valid and can be reused
-    - Access token contains same user claims: user_id, email, role, username
+    - Access token contains same user claims: user_id, username, role
     - This is the standard OAuth2 token refresh flow
     """
     return await AuthService.refresh_token(request)
+
+
+@router.post(
+    "/recover",
+    response_model=RecoverResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Recover account using recovery code",
+    description="Reset password using the recovery code received at registration",
+    responses={
+        200: {
+            "description": "Password reset successfully with new recovery code",
+            "model": RecoverResponse,
+        },
+        401: {
+            "description": "Invalid username or recovery code",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Invalid username or recovery code",
+                    }
+                }
+            },
+        },
+        422: {
+            "description": "Validation error",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": [
+                            {
+                                "type": "string_pattern_mismatch",
+                                "loc": ["body", "recovery_code"],
+                                "msg": "String should match pattern '^[A-Z0-9]{4}-[A-Z0-9]{4}$'",
+                            }
+                        ]
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal server error",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Failed to reset password: Database error"}
+                }
+            },
+        },
+    },
+)
+async def recover(request: RecoverRequest) -> RecoverResponse:
+    """
+    Recover account by resetting password with recovery code.
+
+    This endpoint allows users to reset their password using the recovery code
+    they received at registration. Since Kifekwa uses no email, this is the
+    only way to recover a forgotten password.
+
+    Parameters
+    ----------
+    request : RecoverRequest
+        Recovery request containing username, recovery_code, and new_password.
+
+    Returns
+    -------
+    RecoverResponse
+        Success message and a NEW recovery code (save it!).
+
+    Raises
+    ------
+    InvalidCredentialsException (401)
+        If username not found or recovery code is invalid.
+    HTTPException (422)
+        If request validation fails.
+    HTTPException (500)
+        If password reset fails.
+
+    Examples
+    --------
+    Request body:
+    ```json
+    {
+        "username": "john_doe",
+        "recovery_code": "A3B7-K9M2",
+        "new_password": "NewSecurePass123!"
+    }
+    ```
+
+    Response:
+    ```json
+    {
+        "message": "Password reset successfully",
+        "new_recovery_code": "X7Y9-Z2W4"
+    }
+    ```
+
+    Notes
+    -----
+    - Recovery code format: XXXX-XXXX (uppercase letters and digits)
+    - A NEW recovery code is generated after successful recovery
+    - The old recovery code becomes invalid immediately
+    - Save the new recovery code securely - it's displayed ONLY ONCE
+    - Generic error message prevents username enumeration
+    - Rate limited: 5 requests/minute on /api/auth/* endpoints
+    """
+    return await AuthService.recover_account(request)
+
+
+@router.get(
+    "/me",
+    response_model=UserMeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get current user profile",
+    description="Retrieve the profile of the currently authenticated user",
+    responses={
+        200: {
+            "description": "Current user profile",
+            "model": UserMeResponse,
+        },
+        401: {
+            "description": "Not authenticated",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Authentication required",
+                    }
+                }
+            },
+        },
+    },
+)
+async def get_me(
+    user: Annotated[UserContext, Depends(get_required_user)],
+) -> UserMeResponse:
+    """
+    Get the profile of the currently authenticated user.
+
+    Returns the full profile information including notification preferences.
+
+    Parameters
+    ----------
+    user : UserContext
+        The authenticated user from dependency injection.
+
+    Returns
+    -------
+    UserMeResponse
+        The current user's profile information.
+
+    Raises
+    ------
+    HTTPException (401)
+        If user is not authenticated.
+
+    Examples
+    --------
+    Request headers:
+    ```
+    Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    ```
+
+    Response:
+    ```json
+    {
+        "public_id": "550e8400-e29b-41d4-a716-446655440000",
+        "username": "john_doe",
+        "display_name": "John Doe",
+        "role": "user",
+        "preferred_color": "#4F46E5",
+        "notification_preferences": {...},
+        "created_at": "2024-01-15T10:30:00Z",
+        "updated_at": "2024-01-20T14:45:00Z",
+        "last_login_at": "2024-01-20T14:45:00Z"
+    }
+    ```
+    """
+    # Get full user profile from database
+    full_user = await AuthService.get_current_user_profile(user.id)
+
+    # Return user profile using UserMeResponse schema
+    return UserMeResponse.model_validate(full_user)
+
+
+@router.patch(
+    "/me",
+    response_model=UserMeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Update current user profile",
+    description="Update display_name and/or password of the current user",
+    responses={
+        200: {
+            "description": "Profile updated successfully",
+            "model": UserMeResponse,
+        },
+        400: {
+            "description": "Validation error",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "password_required": {
+                            "summary": "Current password required",
+                            "value": {"detail": "Current password is required to change password"},
+                        },
+                        "password_incorrect": {
+                            "summary": "Current password incorrect",
+                            "value": {"detail": "Current password is incorrect"},
+                        },
+                    }
+                }
+            },
+        },
+        401: {
+            "description": "Not authenticated",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Authentication required",
+                    }
+                }
+            },
+        },
+    },
+)
+async def update_me(
+    request: ProfileUpdateRequest,
+    user: Annotated[UserContext, Depends(get_required_user)],
+) -> UserMeResponse:
+    """
+    Update the profile of the currently authenticated user.
+
+    Allows updating display_name and password. When changing password,
+    the current password must be provided for verification.
+
+    Parameters
+    ----------
+    request : ProfileUpdateRequest
+        The update request containing optional display_name,
+        current_password, and new_password.
+    user : UserContext
+        The authenticated user from dependency injection.
+
+    Returns
+    -------
+    UserMeResponse
+        The updated user's profile information.
+
+    Raises
+    ------
+    HTTPException (400)
+        If new_password is provided without current_password,
+        or if current_password is incorrect.
+    HTTPException (401)
+        If user is not authenticated.
+
+    Examples
+    --------
+    Update display name:
+    ```json
+    {
+        "display_name": "John Doe"
+    }
+    ```
+
+    Change password:
+    ```json
+    {
+        "current_password": "OldSecurePass123!",
+        "new_password": "NewSecurePass456!"
+    }
+    ```
+
+    Notes
+    -----
+    - display_name can be updated independently
+    - Changing password requires current_password verification
+    - Password changes take effect immediately
+    """
+    # Update profile via service
+    updated_user = await AuthService.update_profile(user.id, request)
+
+    # Return updated profile
+    return UserMeResponse.model_validate(updated_user)

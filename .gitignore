@@ -1,0 +1,30 @@
+# ============================================================================
+# Kifekwa Root - Git Ignore
+# ============================================================================
+
+# Python
+.python-version
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Build artifacts
+dist/
+build/
+*.egg-info/

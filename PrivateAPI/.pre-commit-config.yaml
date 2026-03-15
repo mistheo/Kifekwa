@@ -1,0 +1,270 @@
+# =============================================================================
+# kifekwa - Pre-commit Configuration
+# =============================================================================
+# Python 3.13+ | FastAPI | Pydantic v2 | MongoDB/Beanie
+#
+# Installation:
+#   pip install pre-commit
+#   pre-commit install
+#   pre-commit install --hook-type commit-msg  # For conventional commits
+#
+# Manual run:
+#   pre-commit run --all-files
+#
+# Update hooks:
+#   pre-commit autoupdate
+# =============================================================================
+
+default_language_version:
+  python: python3.13
+
+default_stages: [pre-commit]
+
+ci:
+  autofix_commit_msg: |
+    [pre-commit.ci] auto fixes from pre-commit hooks
+  autofix_prs: true
+  autoupdate_branch: dev
+  autoupdate_commit_msg: "[pre-commit.ci] pre-commit autoupdate"
+  autoupdate_schedule: weekly
+  skip: [pytest-check] # Skip tests in CI (handled by GitHub Actions)
+  submodules: false
+
+repos:
+  # ===========================================================================
+  # GENERAL HOOKS
+  # ===========================================================================
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      # Prevent giant files from being committed
+      - id: check-added-large-files
+        args: ["--maxkb=1000"]
+        exclude: "^(docs/|static/images/)"
+
+      # Check for files that would conflict in case-insensitive filesystems
+      - id: check-case-conflict
+
+      # Check for files that contain merge conflict strings
+      - id: check-merge-conflict
+
+      # Check YAML files for parseable syntax
+      - id: check-yaml
+        args: ["--unsafe"] # Allow custom tags (for configs)
+        exclude: "^(helm/|k8s/)"
+
+      # Check JSON files for parseable syntax
+      - id: check-json
+
+      # Check TOML files for parseable syntax
+      - id: check-toml
+
+      # Ensure files end with a newline
+      - id: end-of-file-fixer
+        exclude: "^(static/|uploads/)"
+
+      # Trim trailing whitespace
+      - id: trailing-whitespace
+        exclude: "^(static/|uploads/|.*\\.md$)"
+
+      # Check for symlinks which do not point to anything
+      - id: check-symlinks
+
+      # Detect private keys
+      - id: detect-private-key
+
+      # Check Python AST
+      - id: check-ast
+
+      # Check docstring is first
+      - id: check-docstring-first
+
+      # Debug statements (print, pdb, etc.)
+      - id: debug-statements
+
+      # Prevent committing to main/master directly
+      - id: no-commit-to-branch
+        args: ["--branch", "main", "--branch", "master"]
+
+      # Check for files with names that would conflict on Windows
+      - id: check-illegal-windows-names
+
+      # Ensure requirements.txt is sorted
+      - id: requirements-txt-fixer
+
+  # ===========================================================================
+  # PYTHON CODE FORMATTING - RUFF (Fast, replaces Black + isort + flake8)
+  # ===========================================================================
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      # Ruff linter (replaces flake8, pylint for most cases)
+      - id: ruff
+        name: ruff-linter
+        args:
+          - --fix
+          - --exit-non-zero-on-fix
+        types_or: [python, pyi]
+
+      # Ruff formatter (replaces black)
+      - id: ruff-format
+        name: ruff-formatter
+        types_or: [python, pyi]
+
+  # ===========================================================================
+  # TYPE CHECKING - MYPY
+  # ===========================================================================
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.13.0
+    hooks:
+      - id: mypy
+        name: mypy-type-checker
+        args:
+          - --config-file=pyproject.toml
+          - --no-error-summary
+          - --extra-checks
+        additional_dependencies:
+          - fastapi>=0.115.0
+          - pydantic>=2.10.0
+          - beanie>=1.27.0
+          - types-passlib
+          - types-PyJWT
+          - types-PyYAML
+          - types-redis
+          - motor-types
+        # Only check source files, not tests (faster)
+        files: ^app/
+        exclude: ^(tests/|migrations/|scripts/)
+
+  # ===========================================================================
+  # SECURITY CHECKS
+  # ===========================================================================
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.8.0
+    hooks:
+      - id: bandit
+        name: bandit-security-check
+        args:
+          - -c
+          - pyproject.toml
+          - --recursive
+          - --quiet
+        additional_dependencies: ["bandit[toml]"]
+        files: ^app/
+        exclude: ^(tests/|docs/)
+
+  # ===========================================================================
+  # DOCUMENTATION & DOCSTRINGS
+  # ===========================================================================
+  - repo: https://github.com/pycqa/pydocstyle
+    rev: 6.3.0
+    hooks:
+      - id: pydocstyle
+        name: pydocstyle-docstrings
+        args:
+          - --convention=numpy
+          - --add-ignore=D100,D104,D105,D107,D212
+        additional_dependencies: ["tomli"]
+        files: ^app/
+        exclude: ^(tests/|migrations/|__pycache__/)
+
+  # ===========================================================================
+  # YAML/JSON FORMATTING
+  # ===========================================================================
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v4.0.0-alpha.8
+    hooks:
+      - id: prettier
+        name: prettier-yaml-json
+        types_or: [yaml]
+        exclude: ^(helm/|k8s/|\.secrets\.baseline)$
+        args:
+          - --tab-width=2
+          - --print-width=100
+
+  # ===========================================================================
+  # DOCKERFILE LINTING
+  # ===========================================================================
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.13.1-beta
+    hooks:
+      - id: hadolint-docker
+        name: hadolint-dockerfile
+        args:
+          - --ignore
+          - DL3008 # Pin versions in apt-get
+          - --ignore
+          - DL3013 # Pin versions in pip
+
+  # ===========================================================================
+  # MARKDOWN LINTING
+  # ===========================================================================
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.43.0
+    hooks:
+      - id: markdownlint
+        name: markdownlint
+        args:
+          - --fix
+          - --disable
+          - MD013 # Line length
+          - MD033 # Inline HTML
+          - MD041 # First line heading
+
+  # ===========================================================================
+  # SQL LINTING (for MongoDB scripts if needed)
+  # ===========================================================================
+  # - repo: https://github.com/sqlfluff/sqlfluff
+  #   rev: 3.2.5
+  #   hooks:
+  #     - id: sqlfluff-lint
+  #       args: [--dialect, postgres]
+
+  # ===========================================================================
+  # PYTHON TESTS (Optional - Can be slow)
+  # ===========================================================================
+  - repo: local
+    hooks:
+      # Fast unit tests only (exclude integration tests)
+      - id: pytest-check
+        name: pytest-fast-check
+        entry: pytest
+        language: system
+        pass_filenames: false
+        always_run: false
+        stages: [pre-push] # Only run on push, not commit
+        args:
+          - tests/unit/
+          - -x # Stop on first failure
+          - -q # Quiet mode
+          - --tb=no # No traceback
+          - -m
+          - "not slow and not integration"
+        files: ^(app/|tests/)
+
+      # Check for TODO/FIXME comments (warning only)
+      - id: todo-check
+        name: todo-fixme-check
+        entry: bash -c 'grep -rn "TODO\|FIXME\|XXX\|HACK" app/ --include="*.py" && echo "⚠️  Found TODO/FIXME comments (not blocking)" || true'
+        language: system
+        pass_filenames: false
+        verbose: true
+
+      # Verify pyproject.toml is valid
+      - id: validate-pyproject
+        name: validate-pyproject
+        entry: python -c "import tomllib; tomllib.load(open('pyproject.toml', 'rb'))"
+        language: system
+        files: ^pyproject\.toml$
+        pass_filenames: false
+
+  # ===========================================================================
+  # DEPENDENCY CHECKS
+  # ===========================================================================
+  - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
+    rev: v1.4.2
+    hooks:
+      - id: python-safety-dependencies-check
+        name: safety-check
+        args: [--full-report]
+        files: ^requirements.*\.txt$

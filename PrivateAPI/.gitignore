@@ -1,0 +1,530 @@
+# ============================================================================
+# kifekwa - Git Ignore Configuration
+# ============================================================================
+# This file specifies intentionally untracked files that Git should ignore.
+# Files already tracked by Git are not affected.
+
+# ============================================================================
+# PYTHON
+# ============================================================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+dev-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Translations
+*.mo
+*.pot
+
+# Django stuff:
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Flask stuff:
+instance/
+.webassets-cache
+
+# Scrapy stuff:
+.scrapy
+
+# Sphinx documentation
+docs/_build/
+docs/.doctrees/
+
+# PyBuilder
+.pybuilder/
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# pipenv
+Pipfile.lock
+
+# poetry
+poetry.lock
+
+# pdm
+.pdm.toml
+
+# PEP 582
+__pypackages__/
+
+# Celery stuff
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# Environments
+.env
+.env.local
+.env.*.local
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+# ============================================================================
+# kifekwa SPECIFIC
+# ============================================================================
+
+# Environment configuration (CRITICAL - never commit secrets!)
+.env
+.env.production
+.env.staging
+.env.local
+.env.*.local
+*.env
+
+# Configuration overrides (may contain sensitive data)
+config/local/
+config/production/
+config/staging/
+config/*.local.yaml
+config/*.local.json
+config/**/*.local.yaml
+config/**/*.local.json
+
+# Auto-generated routes (regenerated on startup)
+app/api/routes/__generated__/
+app/api/routes/generated/
+
+# Auto-generated schemas (regenerated on startup)
+app/schemas/__generated__/
+app/schemas/generated/
+
+# Logs
+logs/
+*.log
+*.log.*
+kifekwa.log*
+error.log*
+access.log*
+audit.log*
+
+# Uploads (user-generated content)
+uploads/
+uploads/**/*
+static/uploads/
+media/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Database dumps
+*.dump
+*.sql
+*.sqlite
+*.db
+backups/
+*.backup
+
+# Redis dumps
+dump.rdb
+appendonly.aof
+
+# ============================================================================
+# IDE & EDITORS
+# ============================================================================
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+*.ipr
+.idea_modules/
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+.history/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.vim/
+*.vim
+
+# Emacs
+*~
+\#*\#
+.\#*
+.emacs.desktop
+.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# Atom
+.atom/
+
+# JetBrains
+.idea/
+*.iml
+out/
+.idea_modules/
+
+# ============================================================================
+# OPERATING SYSTEM
+# ============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ============================================================================
+# DOCKER
+# ============================================================================
+
+# Docker volumes
+docker-volumes/
+.docker/
+
+# Docker override files (may contain local configs)
+docker-compose.override.yml
+docker-compose.local.yml
+
+# ============================================================================
+# TESTING
+# ============================================================================
+
+# Test results
+test-results/
+test-reports/
+.testmondata
+
+# Performance test results
+benchmark-results/
+*.benchmark
+
+# Load test results
+locust-reports/
+
+# ============================================================================
+# SECURITY
+# ============================================================================
+
+# Private keys (CRITICAL - never commit!)
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.pub
+id_rsa
+id_rsa.pub
+*.ppk
+
+# SSL certificates
+*.csr
+ssl/
+
+# JWT keys
+jwt_private_key.pem
+jwt_public_key.pem
+private.key
+public.key
+
+# Secrets
+secrets/
+.secrets/
+*.secret
+*.secrets
+
+# API keys and tokens
+.api_keys
+*.token
+
+# ============================================================================
+# DEPENDENCIES & PACKAGES
+# ============================================================================
+
+# Node modules (if using any JS tooling)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Bower
+bower_components/
+
+# ============================================================================
+# BUILD & COMPILATION
+# ============================================================================
+
+# Webpack
+.webpack/
+
+# Parcel
+.parcel-cache/
+
+# Next.js
+.next/
+out/
+
+# Nuxt.js
+.nuxt/
+dist/
+
+# Gatsby
+.cache/
+public/
+
+# TailwindCSS build files (if pre-compiled)
+static/css/tailwind.*.css
+static/css/dist/
+
+# Compiled static assets
+static/dist/
+static/build/
+
+# ============================================================================
+# MONITORING & PROFILING
+# ============================================================================
+
+# Profiling data
+*.prof
+*.lprof
+*.pyprof
+profile_*.txt
+
+# Memory profiling
+*.mprof
+mprofile_*.dat
+
+# Sentry
+.sentryclirc
+
+# ============================================================================
+# CI/CD
+# ============================================================================
+
+# GitHub Actions
+.github/workflows/secrets.yml
+
+# GitLab CI
+.gitlab-ci-local/
+
+# Jenkins
+.jenkins/
+
+# ============================================================================
+# DOCUMENTATION
+# ============================================================================
+
+# Generated documentation
+docs/_build/
+docs/_static/
+docs/_templates/
+site/
+
+# Sphinx build
+_build/
+_static/
+_templates/
+
+# ============================================================================
+# MISCELLANEOUS
+# ============================================================================
+
+# Compressed files
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.bz2
+*.gz
+
+# Archives
+*.archive
+
+# TODO files (project-specific)
+TODO.local.md
+NOTES.local.md
+
+# Local scripts (may contain sensitive commands)
+*.local.sh
+*.local.py
+run_local.*
+
+# Ansible
+*.retry
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Vagrant
+.vagrant/
+
+# Kubernetes local configs
+*.kubeconfig
+kubeconfig.local.yaml
+
+# Helm local values
+values.local.yaml
+values.override.yaml
+
+# ============================================================================
+# KEEP THESE FILES (using negation)
+# ============================================================================
+
+# Keep example files
+!.env.example
+!docker-compose.example.yml
+!config/models.example.yaml
+
+# Keep README files
+!README.md
+!**/README.md
+
+# Keep documentation examples
+!docs/examples/
+
+# Keep test fixtures
+!tests/fixtures/
+
+# Keep gitkeep files
+!.gitkeep
+
+# ============================================================================
+# END OF GITIGNORE
+# ============================================================================

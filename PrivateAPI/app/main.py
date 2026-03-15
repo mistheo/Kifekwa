@@ -28,6 +28,8 @@ from app.config import (
     disconnect_from_redis,
     get_settings,
 )
+from app.config.redis import redis_manager
+from app.core.middleware.auth_middleware import AuthenticationMiddleware
 from app.core.middleware.rate_limit_middleware import get_limiter
 
 # Configure logging
@@ -57,9 +59,11 @@ def get_document_models() -> list:
     with its own collection settings.
     """
     from app.models.base import BaseFastForgeDocument
+    from app.models.event import Event
     from app.models.file import File
     from app.models.group import Group
     from app.models.group_membership import GroupMembership
+    from app.models.period import Period
     from app.models.user import User
 
     # List all document models here
@@ -72,6 +76,8 @@ def get_document_models() -> list:
         Group,
         GroupMembership,
         File,
+        Event,
+        Period,
     ]
 
     return models
@@ -184,7 +190,9 @@ def create_application() -> FastAPI:
         expose_headers=settings.cors_expose_headers_list,
         max_age=settings.CORS_MAX_AGE,
     )
-    
+
+    # Configure JWT authentication middleware
+    app.add_middleware(AuthenticationMiddleware, redis_manager=redis_manager)
 
     # Configure rate limiting
     if settings.ENABLE_RATE_LIMITING:

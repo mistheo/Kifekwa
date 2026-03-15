@@ -34,7 +34,7 @@ router = APIRouter(
 
 
 @router.post(
-    "/",
+    "",
     response_model=GroupResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Create a new group",
@@ -88,7 +88,7 @@ async def create_group(request: GroupCreateRequest) -> GroupResponse:
 
 
 @router.get(
-    "/",
+    "",
     response_model=GroupListResponse,
     summary="List groups",
     description="Get a paginated list of groups with optional filters",

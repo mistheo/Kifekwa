@@ -1,12 +1,15 @@
 """
 Security utilities for kifekwa framework.
 
-This module provides password hashing and verification using bcrypt.
+This module provides password hashing and verification using bcrypt,
+as well as recovery code generation for account recovery.
 The bcrypt cost factor is configurable via settings for flexibility
 between security and performance.
 """
 
 from __future__ import annotations
+
+import secrets
 
 import bcrypt
 
@@ -126,3 +129,45 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     except (ValueError, AttributeError):
         # Invalid hash format or encoding issues
         return False
+
+
+def generate_recovery_code(length: int = 8) -> str:
+    """
+    Generate a cryptographically secure recovery code.
+
+    Creates an alphanumeric recovery code displayed once at registration.
+    The code uses uppercase letters and digits for readability.
+    Format: XXXX-XXXX (with hyphen separator).
+
+    Parameters
+    ----------
+    length : int, optional
+        Total number of characters (excluding hyphen). Default is 8.
+
+    Returns
+    -------
+    str
+        Recovery code in format XXXX-XXXX (e.g., "A3B7-K9M2").
+
+    Examples
+    --------
+    >>> code = generate_recovery_code()
+    >>> print(code)
+    'A3B7-K9M2'
+    >>> len(code)
+    9  # 8 chars + 1 hyphen
+
+    Notes
+    -----
+    - Uses secrets module for cryptographic randomness
+    - Excludes ambiguous characters (0/O, 1/I/L) for clarity
+    - Code should be hashed before storage (without hyphen)
+    - Displayed to user ONCE at registration
+    """
+    # Alphabet excludes ambiguous characters: 0/O, 1/I/L
+    alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    code = "".join(secrets.choice(alphabet) for _ in range(length))
+
+    # Format with hyphen for readability: XXXX-XXXX
+    midpoint = length // 2
+    return f"{code[:midpoint]}-{code[midpoint:]}"

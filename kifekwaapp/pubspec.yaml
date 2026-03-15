@@ -1,0 +1,92 @@
+name: kifekwaapp
+description: "Kifekwa? - Application collaborative d'événements et notifications intelligentes"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State Management (Riverpod 3.x)
+  flutter_riverpod: ^3.2.1
+
+  # Networking
+  dio: ^5.9.2
+
+  # Routing
+  go_router: ^17.1.0
+
+  # Storage
+  flutter_secure_storage: ^10.0.0
+
+  # Calendar
+  table_calendar: ^3.2.0
+
+  # Internationalization
+  intl: any
+
+  # Push Notifications
+  firebase_core: ^4.5.0
+  firebase_messaging: ^16.1.2
+  flutter_local_notifications: ^21.0.0
+
+  # Fonts
+  google_fonts: ^8.0.2
+
+  # UI
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.4.13
+  flutter_launcher_icons: ^0.14.4
+
+# Configuration flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    background_color: "#FFAFCC"
+    theme_color: "#FFAFCC"
+  windows:
+    generate: true
+    image_path: "assets/icon/icon.png"
+  macos:
+    generate: true
+    image_path: "assets/icon/icon.png"
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#FFAFCC"
+  adaptive_icon_foreground: "assets/icon/icon-foreground.png"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icon/
+
+  fonts:
+    - family: Syne
+      fonts:
+        - asset: assets/fonts/Syne/Syne[wght].ttf
+        - asset: assets/fonts/Syne/Syne[wght].ttf
+          weight: 500
+        - asset: assets/fonts/Syne/Syne[wght].ttf
+          weight: 600
+        - asset: assets/fonts/Syne/Syne[wght].ttf
+          weight: 700
+        - asset: assets/fonts/Syne/Syne[wght].ttf
+          weight: 800
+    - family: SpaceMono
+      fonts:
+        - asset: assets/fonts/SpaceMono/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono/SpaceMono-Bold.ttf
+          weight: 700

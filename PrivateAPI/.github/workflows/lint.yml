@@ -1,0 +1,298 @@
+name: Lint
+
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - "**.py"
+      - "pyproject.toml"
+      - "ruff.toml"
+      - ".github/workflows/lint.yml"
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - "**.py"
+      - "pyproject.toml"
+      - "ruff.toml"
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  # ============================================================================
+  # JOB 1: Ruff - Linting rapide
+  # ============================================================================
+  ruff-lint:
+    name: Ruff Linting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-lint-${{ hashFiles('**/requirements-dev.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-lint-
+            ${{ runner.os }}-pip-
+
+      - name: Install Ruff
+        run: pip install ruff
+
+      - name: Run Ruff check
+        run: |
+          echo "::group::Ruff Check"
+          ruff check app/ tests/ setup/ \
+            --output-format=github \
+            --show-fixes
+          echo "::endgroup::"
+
+      - name: Run Ruff check with statistics
+        run: |
+          echo "::group::Ruff Statistics"
+          ruff check app/ tests/ setup/ \
+            --statistics \
+            --output-format=text
+          echo "::endgroup::"
+        continue-on-error: true
+
+      # Auto-fix et commit
+      # - name: Run Ruff auto-fix
+      #   if: github.event_name == 'pull_request'
+      #   run: ruff check app/ tests/ setup/ --fix
+
+      # - name: Commit auto-fixes
+      #   if: github.event_name == 'pull_request'
+      #   uses: stefanzweifel/git-auto-commit-action@v5
+      #   with:
+      #     commit_message: "style: auto-fix ruff issues"
+      #     branch: ${{ github.head_ref }}
+
+  # ============================================================================
+  # JOB 2: Ruff Format - Vérification du formatage
+  # ============================================================================
+  ruff-format:
+    name: Ruff Format Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Ruff
+        run: pip install ruff
+
+      - name: Check formatting with Ruff
+        run: |
+          echo "::group::Ruff Format Check"
+          ruff format app/ tests/ setup/ --check --diff
+          echo "::endgroup::"
+
+      # OPTIONNEL: Auto-format et commit (décommenter si souhaité)
+      # - name: Auto-format with Ruff
+      #   if: github.event_name == 'pull_request'
+      #   run: ruff format app/ tests/ setup/
+
+      # - name: Commit auto-formatting
+      #   if: github.event_name == 'pull_request'
+      #   uses: stefanzweifel/git-auto-commit-action@v5
+      #   with:
+      #     commit_message: "style: auto-format with ruff"
+      #     branch: ${{ github.head_ref }}
+
+  # ============================================================================
+  # JOB 5: mypy - Type Checking
+  # ============================================================================
+  mypy:
+    name: Type Checking (mypy)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-mypy-${{ hashFiles('**/requirements*.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-mypy-
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: |
+          pip install mypy
+          pip install -r requirements.txt
+          pip install types-redis types-PyYAML
+
+      - name: Run mypy
+        run: |
+          echo "::group::mypy Type Checking"
+          mypy app/ \
+            --config-file pyproject.toml \
+            --show-error-codes \
+            --show-column-numbers \
+            --pretty
+          echo "::endgroup::"
+
+      # OPTIONNEL: Générer rapport HTML
+      # - name: Generate mypy HTML report
+      #   run: |
+      #     mypy app/ \
+      #       --config-file pyproject.toml \
+      #       --html-report mypy-report
+      #   continue-on-error: true
+
+      # - name: Upload mypy report
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: mypy-report
+      #     path: mypy-report/
+
+  # ============================================================================
+  # JOB 6: pylint - Analyse approfondie (OPTIONNEL)
+  # ============================================================================
+  # Mettre à true pour activer
+  pylint:
+    name: Advanced Linting (pylint) - Optional
+    runs-on: ubuntu-latest
+    if: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install pylint
+          pip install -r requirements.txt
+
+      - name: Run pylint
+        run: |
+          pylint app/ \
+            --rcfile=.pylintrc \
+            --output-format=colorized \
+            --score=yes
+        continue-on-error: true
+
+  # ============================================================================
+  # JOB 8: pydocstyle - Vérification docstrings (OPTIONNEL)
+  # ============================================================================
+  # Mettre à true pour activer
+  pydocstyle:
+    name: Docstring Style Check - Optional
+    runs-on: ubuntu-latest
+    if: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install pydocstyle
+        run: pip install pydocstyle
+
+      - name: Check docstrings
+        run: |
+          pydocstyle app/ \
+            --convention=numpy \
+            --add-ignore=D100,D104
+        continue-on-error: true
+
+  # ============================================================================
+  # JOB 9: Complexity Check (OPTIONNEL)
+  # ============================================================================
+  # Mettre à true pour activer
+  complexity:
+    name: Code Complexity Check - Optional
+    runs-on: ubuntu-latest
+    if: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install tools
+        run: pip install radon xenon
+
+      - name: Check cyclomatic complexity
+        run: |
+          echo "::group::Cyclomatic Complexity"
+          radon cc app/ -a -nb
+          echo "::endgroup::"
+
+      - name: Check maintainability index
+        run: |
+          echo "::group::Maintainability Index"
+          radon mi app/ -nb
+          echo "::endgroup::"
+
+      - name: Enforce complexity limits
+        run: |
+          xenon app/ \
+            --max-absolute B \
+            --max-modules B \
+            --max-average A
+        continue-on-error: true
+
+  # ============================================================================
+  # JOB 10: Dead Code Detection (OPTIONNEL)
+  # ============================================================================
+  # Mettre à true pour activer
+  dead-code:
+    name: Dead Code Detection - Optional
+    runs-on: ubuntu-latest
+    if: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install vulture
+        run: pip install vulture
+
+      - name: Detect dead code
+        run: |
+          vulture app/ \
+            --min-confidence 80 \
+            --sort-by-size
+        continue-on-error: true

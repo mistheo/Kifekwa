@@ -7,15 +7,31 @@ automatically imported here.
 """
 
 import asyncio
+import os
 from typing import Any
 
 import pytest
+
+
+# ==========================================================================
+# TEST ENVIRONMENT SETUP
+# ==========================================================================
+
+# Use HS256 algorithm for tests (no RSA keys required)
+os.environ["JWT_ALGORITHM"] = "HS256"
+
+# Clear any cached settings singleton to force reload with test config
+from app.config.settings import Settings
+
+Settings._instance = None  # type: ignore[attr-defined]
 
 # Import fixtures from dedicated modules
 # This allows pytest to discover them automatically
 pytest_plugins = [
     "tests.fixtures.database",
     "tests.fixtures.users",
+    "tests.fixtures.redis",
+    "tests.fixtures.events",
 ]
 
 
